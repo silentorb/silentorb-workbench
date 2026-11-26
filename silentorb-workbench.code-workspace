@@ -1,0 +1,19 @@
+{
+  "folders": [
+    { "name": "silentorb-workbench", "path": "." },
+    { "name": "tome", "path": "../tome" },
+    { "name": "marloth-story", "path": "../marloth-story" },
+    { "name": "imp-ts", "path": "../imp-ts" },
+    { "name": "translucence", "path": "../translucence" },
+    { "name": "silentorb-web", "path": "../silentorb-web" },
+    { "name": "silentorb-agents", "path": "../silentorb-agents" },
+    { "name": "imp-spec", "path": "../imp-spec" },
+    { "name": "imp-cypher", "path": "../imp-cypher" },
+    { "name": "imp-graph-view", "path": "../imp-graph-view" },
+    { "name": "tome-neo4j", "path": "../tome-neo4j" },
+    { "name": "tome-postgres", "path": "../tome-postgres" },
+    { "name": "tome-rust-server", "path": "../tome-rust-server" },
+    { "name": "mir", "path": "../mir" }
+  ],
+  "settings": { "files.eol": "\n" }
+}

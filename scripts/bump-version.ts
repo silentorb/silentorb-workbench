@@ -18,8 +18,8 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const workbenchRoot = join(import.meta.dir, "..");
-const impTsRoot = process.env.IMP_TS ?? join(workbenchRoot, ".mnt/imp-ts");
-const tomeRoot = process.env.TOME ?? join(workbenchRoot, ".mnt/tome");
+const impTsRoot = process.env.IMP_TS ?? join(workbenchRoot, "../imp-ts");
+const tomeRoot = process.env.TOME ?? join(workbenchRoot, "../tome");
 
 type Manifest = {
   name: string;
@@ -230,8 +230,8 @@ function baselineInternalRanges(): void {
 
 function lockfileHint(): void {
   console.log("\nLockfiles to refresh:");
-  console.log("  - .mnt/imp-ts  → bun install");
-  console.log("  - .mnt/tome    → bun install");
+  console.log("  - ../imp-ts  → bun install");
+  console.log("  - ../tome    → bun install");
 }
 
 async function installRepo(root: string, label: string): Promise<void> {

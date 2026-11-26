@@ -51,10 +51,10 @@ when a tome release tag is wanted in one go.
 When the user says **preview bump** (alone, or after other work):
 
 1. Find the latest local tome tag matching `v*` (e.g.
-   `git describe --tags --match 'v*' --abbrev=0` in `.mnt/tome`). If none,
+   `git describe --tags --match 'v*' --abbrev=0` in `../tome`). If none,
    treat the full history / settled range as in-scope.
-2. Analyze packages touched **since that tag…HEAD** in `.mnt/tome` and
-   `.mnt/imp-ts` (include uncommitted changes only if they are part of the
+2. Analyze packages touched **since that tag…HEAD** in `../tome` and
+   `../imp-ts` (include uncommitted changes only if they are part of the
    settled release range the user is previewing — prefer committed history;
    note dirty trees if present).
 3. Print the advisory preview. Do **not** run bump scripts, refresh lockfiles
@@ -87,14 +87,14 @@ When the user says **commit and preview bump**:
 When the user says **bump** (tome release; today the only taggable repo):
 
 1. Require **clean** working trees in every repo that will receive a version
-   commit (at least `.mnt/tome`; also `.mnt/imp-ts` when imp packages will
+   commit (at least `../tome`; also `../imp-ts` when imp packages will
    bump). If dirty, refuse and tell the user to **commit** or
    **commit and bump** first.
 2. Find the latest local tome tag matching `v*` (e.g.
-   `git describe --tags --match 'v*' --abbrev=0` in `.mnt/tome`). If none,
+   `git describe --tags --match 'v*' --abbrev=0` in `../tome`). If none,
    treat the full history / settled range as in-scope.
-3. Classify packages touched **since that tag…HEAD** in `.mnt/tome` and
-   `.mnt/imp-ts` (`minor` vs `patch` per repo versioning rules). Do **not**
+3. Classify packages touched **since that tag…HEAD** in `../tome` and
+   `../imp-ts` (`minor` vs `patch` per repo versioning rules). Do **not**
    require a prior **preview bump**; if one was printed earlier, still
    re-classify from current HEAD.
 4. **Tome full-suite gate (required):** run `bash scripts/run-in-tome.sh run test`
@@ -113,7 +113,7 @@ When the user says **bump** (tome release; today the only taggable repo):
 8. **Do not push** the commit(s) or the tag. Report the tag name so the user
    can push when ready (e.g. for GHCR semver).
 
-Supported tag repos today: `tome` → `.mnt/tome`.
+Supported tag repos today: `tome` → `../tome`.
 
 **Preview bump** does not run this suite (advisory only). **Commit and bump**
 inherits the gate via step 2 → **bump**.
@@ -153,5 +153,5 @@ Plans may include draft bump levels and lockfile notes — treat these as
 - A **preview bump** is advisory; always re-run the classification when
   executing bump.
 
-Lockfile refresh rule: any imp-ts package change → refresh both `.mnt/imp-ts`
-and `.mnt/tome` lockfiles; tome-only changes → `.mnt/tome` only.
+Lockfile refresh rule: any imp-ts package change → refresh both `../imp-ts`
+and `../tome` lockfiles; tome-only changes → `../tome` only.

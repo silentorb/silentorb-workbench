@@ -15,10 +15,9 @@ if [[ -f /.dockerenv ]]; then
   exit 1
 fi
 
-COMPOSE_FILE=.devcontainer/docker-compose.yml
 
 # Start the Ollama bridge (host network, listens on :11435). Idempotent.
-COMPOSE_PROFILES=ollama docker compose -f "$COMPOSE_FILE" up -d ollama-bridge
+scripts/compose --profile ollama up -d ollama-bridge
 
 # Find the running workbench container by its compose service label (project-agnostic:
 # works whether the IDE and this CLI share a compose project name or not).

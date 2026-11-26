@@ -42,4 +42,4 @@ RUN mkdir -p /home/vscode/.config/opencode \
              /home/vscode/.cache
 
 WORKDIR /workspaces/silentorb-workbench
-CMD ["/bin/bash", "scripts/devcontainer-start.sh"]
+CMD ["sleep", "infinity"]

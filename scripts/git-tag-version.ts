@@ -6,7 +6,7 @@
  * Usage (from silentorb-workbench root):
  *   bash scripts/git-tag-version.sh <repo-key>
  *
- * Repo keys: tome → .mnt/tome
+ * Repo keys: tome → ../tome
  *
  * Agents run this as the last step of **bump** / **commit and bump** after the
  * dedicated version commit — not on plain **commit**.
@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const workbenchRoot = join(import.meta.dir, "..");
-const tomeRoot = process.env.TOME ?? join(workbenchRoot, ".mnt/tome");
+const tomeRoot = process.env.TOME ?? join(workbenchRoot, "../tome");
 
 const repoRoots: Record<string, string> = {
   tome: tomeRoot,

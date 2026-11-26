@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# shellcheck source=mnt-paths.sh
-source "$(dirname "$0")/mnt-paths.sh"
+# shellcheck source=lib/paths.sh
+source "$(dirname "$0")/lib/paths.sh"
+in_tools "$0" "$@"  # host: re-exec in the `tools` service
 
 if [[ ! -f "${TOME_NEO4J}/package.json" ]]; then
   echo "tome-neo4j repo not found at ${TOME_NEO4J} (expected package.json)" >&2

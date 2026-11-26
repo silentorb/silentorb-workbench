@@ -3,8 +3,9 @@
 # Stop the tome Compose service first if it has the DB open (otherwise SQLite may be busy).
 set -euo pipefail
 
-# shellcheck source=mnt-paths.sh
-source "$(dirname "$0")/mnt-paths.sh"
+# shellcheck source=lib/paths.sh
+source "$(dirname "$0")/lib/paths.sh"
+in_tools "$0" "$@"  # host: re-exec in the `tools` service
 
 for dir in \
   "${MARLOTH}/content" \

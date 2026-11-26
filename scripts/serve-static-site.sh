@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# shellcheck source=mnt-paths.sh
-source "$(dirname "$0")/mnt-paths.sh"
+# shellcheck source=lib/paths.sh
+source "$(dirname "$0")/lib/paths.sh"
+in_tools "$0" "$@"  # host: re-exec in the `tools` service
 
 PORT="${TOME_WEB_PORT:-${MARLOTH_WEB_PORT:-8787}}"
 OUT="${TOME_WEB_OUT_DIR:-${MARLOTH_WEB_OUT_DIR:-${MARLOTH}/dist/web}}"

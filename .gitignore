@@ -1,6 +1,3 @@
-.mnt/*
-!.mnt/README.md
-
 node_modules/
 .bun-install.lock
 **/dist/
@@ -26,3 +23,7 @@ venv/
 .ruff_cache/
 .coverage
 htmlcov/
+
+# Claude Code local state
+.claude/worktrees/
+.claude/settings.local.json

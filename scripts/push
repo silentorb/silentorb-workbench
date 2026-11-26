@@ -42,15 +42,14 @@ for arg in "$@"; do
 done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-WORKBENCH_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-# shellcheck source=mnt-paths.sh
-source "${SCRIPT_DIR}/mnt-paths.sh"
+# shellcheck source=lib/paths.sh
+source "${SCRIPT_DIR}/lib/paths.sh"
 
-# Resolve a repo directory. Prefers .mnt/<name>, then a sibling of the workbench.
+# Resolve a sibling repo directory (../<name>).
 resolve_repo() {
   local name="$1"
-  local candidates=("${MNT}/${name}" "${WORKBENCH_ROOT}/../${name}")
+  local candidates=("${DEV_ROOT}/${name}")
   if [[ "$name" == "imp-ts" ]]; then
     candidates+=("${IMP_REPO:-${WORKBENCH_ROOT}/../imp-ts}")
   fi
@@ -107,8 +106,8 @@ push_named() {
   push_repo "$name" "$path" "$follow_tags"
 }
 
-# Always: tooling / non-deploying repos (keep in sync with scripts/mnt-paths.sh
-# and .devcontainer/docker-compose.yml workbench mounts).
+# Always: tooling / non-deploying repos (keep in sync with scripts/lib/paths.sh
+# and .devcontainer/docker-compose.yml repo mounts).
 push_repo "silentorb-workbench" "$WORKBENCH_ROOT"
 # tome: branch + annotated v* tags (from git-tag-version) for GHCR
 push_named "tome" 1

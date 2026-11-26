@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# shellcheck source=mnt-paths.sh
-source "$(dirname "$0")/mnt-paths.sh"
+# shellcheck source=lib/paths.sh
+source "$(dirname "$0")/lib/paths.sh"
+in_tools "$0" "$@"  # host: re-exec in the `tools` service
 
 if [[ ! -f "${TOME_POSTGRES}/package.json" ]]; then
   echo "tome-postgres repo not found at ${TOME_POSTGRES} (expected package.json)" >&2

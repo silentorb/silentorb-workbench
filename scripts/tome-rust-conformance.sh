@@ -15,25 +15,20 @@ if [[ -f /.dockerenv ]]; then
   exit 1
 fi
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-COMPOSE_FILE="$ROOT/.devcontainer/docker-compose.yml"
-PROJECT="${COMPOSE_PROJECT:-silentorb-workbench_devcontainer}"
-MNT_CONTAINER="/workspaces/silentorb-workbench/.mnt"
-export TOME_REPO="${TOME_REPO:-$(cd "$ROOT/../tome" && pwd)}"
-export TOME_RUST_SERVER_REPO="${TOME_RUST_SERVER_REPO:-$(cd "$ROOT/../tome-rust-server" && pwd)}"
-export IMP_RS_REPO="${IMP_RS_REPO:-$(cd "$ROOT/../imp-rs" && pwd)}"
+# shellcheck source=lib/paths.sh
+source "$(dirname "$0")/lib/paths.sh"
 
 compose() {
-  docker compose -p "$PROJECT" -f "$COMPOSE_FILE" "$@"
+  "$WORKBENCH_ROOT/scripts/compose" "$@"
 }
 
 record() {
-  echo "[conformance] recording TS goldens (tome: $TOME_REPO)"
+  echo "[conformance] recording TS goldens (tome: $TOME)"
   compose run --rm --no-deps -T \
-    -e TRS="$MNT_CONTAINER/tome-rust-server" \
-    -e TOME="$MNT_CONTAINER/tome" \
-    tome bash "$MNT_CONTAINER/tome-rust-server/scripts/conformance/record-in-tome.sh"
-  git -C "$TOME_RUST_SERVER_REPO" status --short -- golden || true
+    -e TRS="$CONTAINER_ROOT/tome-rust-server" \
+    -e TOME="$CONTAINER_ROOT/tome" \
+    tome bash "$CONTAINER_ROOT/tome-rust-server/scripts/conformance/record-in-tome.sh"
+  git -C "$TOME_RUST_SERVER" status --short -- golden || true
 }
 
 check() {
