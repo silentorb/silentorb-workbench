@@ -1,5 +1,5 @@
 {
   "permissions": {
-    "allow": ["Bash(scripts/run:*)", "Bash(./scripts/run:*)", "Bash(scripts/compose ps:*)", "Bash(scripts/compose config:*)", "Bash(scripts/compose logs:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(docker ps:*)", "Bash(scripts/run-in-tome.sh:*)", "Bash(bash scripts/run-in-tome.sh:*)", "Bash(scripts/build-static-site.sh:*)", "Bash(bash scripts/build-static-site.sh:*)", "Bash(scripts/run-in-tome-rust-server.sh:*)"]
+    "allow": ["Bash(scripts/run:*)", "Bash(./scripts/run:*)", "Bash(scripts/compose ps:*)", "Bash(scripts/compose config:*)", "Bash(scripts/compose logs:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(docker ps:*)", "Bash(scripts/run-in-tome.sh:*)", "Bash(bash scripts/run-in-tome.sh:*)", "Bash(scripts/build-static-site.sh:*)", "Bash(bash scripts/build-static-site.sh:*)", "Bash(scripts/ci-local.sh:*)", "Bash(bash scripts/ci-local.sh:*)", "Bash(scripts/run-in-tome-rust-server.sh:*)"]
   }
 }

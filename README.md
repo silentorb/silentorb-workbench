@@ -30,9 +30,10 @@ Work from WSL: Claude Code in this directory, or Cursor via `silentorb-workbench
 
 ```bash
 bash scripts/run-in-tome.sh run test        # full Tome suite (typecheck + tests)
-bash scripts/build-static-site.sh           # Marloth site -> ../marloth-story/dist/web/
+bash scripts/ci-local.sh tome               # tome release image from sibling trees + offline full suite (heavy)
+bash scripts/build-static-site.sh           # = ci-local.sh marloth-story: Marloth site -> ../marloth-story/dist/web/
 bash scripts/serve-static-site.sh           # http://127.0.0.1:8787/
-bash scripts/build-silentorb-web.sh         # Silent Orb site
+bash scripts/build-silentorb-web.sh         # = ci-local.sh silentorb-web: Silent Orb site
 bash scripts/serve-silentorb-web.sh         # http://127.0.0.1:8080/
 bash scripts/marloth-content-sync.sh        # rebuild ../marloth-story/data/tome.sqlite
 bash scripts/translucence-content-sync.sh

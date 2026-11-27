@@ -35,9 +35,10 @@ Bun and Cargo run in Compose services, not on the host. The scripts below work f
 | `workbench` | Optional IDE / OpenCode attach (profile `ide`) | Dev Container only |
 
 - Tome commands go through `scripts/run-in-tome.sh <bun args>`, never `bun` at the workbench root. Other repos have their own runners: `scripts/run-in-{imp-cypher,imp-graph-view,tome-neo4j,tome-postgres}.sh`.
-- Sites:
-  - `scripts/build-static-site.sh` writes Marloth to `../marloth-story/dist/web/`, served by `serve-static-site.sh` on :8787.
-  - `scripts/build-silentorb-web.sh` builds the Silent Orb site, served by `serve-silentorb-web.sh` on :8080.
+- CI pipelines locally: `scripts/ci-local.sh <tome|marloth-story|silentorb-web>` runs the same scripts as the repo's GitHub workflow, with the sibling working trees in place of GitHub / GHCR. It's the one local build for these pipelines and runs Docker on the host.
+  - `tome`: `docker/build-release.sh` (image `ghcr.io/silentorb/tome:local`), then `docker/validate-release.sh` (offline full suite; heavy).
+  - Sites build in the tome image: by default the local image is rebuilt first (no test suite); `--no-upstream` reuses it; `--published` uses the site's `Dockerfile` pin from GHCR.
+  - Aliases: `scripts/build-static-site.sh` (Marloth → `../marloth-story/dist/web/`, served by `serve-static-site.sh` on :8787) and `scripts/build-silentorb-web.sh` (→ `../silentorb-web/dist/`, served by `serve-silentorb-web.sh` on :8080).
 - Content caches: `scripts/{marloth,translucence,session}-content-sync.sh`.
 - Rebuild an image with `scripts/compose rebuild <svc>`. Do this after changing `../tome/docker/Dockerfile.dev` or `docker/install-runtime.sh`. Lockfile changes only need `scripts/compose restart tome`.
 - Ask before running `down` or recreating services, because Cursor may be attached.
@@ -74,15 +75,15 @@ Iterating with scoped checks is fine. **Done** means a full verify of the **veri
 | Repo | Full verify | Also verify / CI |
 | --- | --- | --- |
 | `silentorb-agents` | `scripts/run -C ../silentorb-agents tools env DRY_RUN=1 bash pack/pack.sh` | CI: `.github/workflows/ci.yml` (+ release on `v*`) |
-| `tome` | `scripts/run-in-tome.sh run test` (weighted full suite incl. typecheck; same entrypoint as release CI) | marloth-story, silentorb-web, translucence; tome-rust-server (`scripts/tome-rust-conformance.sh`) when storage/config/web API change |
+| `tome` | `scripts/run-in-tome.sh run test` (weighted full suite incl. typecheck; same entrypoint as release CI). When `docker/` or the release workflow changes: `scripts/ci-local.sh tome` instead (same suite, in the release image) | marloth-story, silentorb-web, translucence; tome-rust-server (`scripts/tome-rust-conformance.sh`) when storage/config/web API change |
 | `tome-rust-server` | `scripts/run-in-tome-rust-server.sh bash scripts/check.sh` (fmt, clippy `-D warnings`, tests incl. goldens) | aura-engine if `crates/imp_mir` changed (aura-workbench) |
 | `imp-ts` | `scripts/run -C ../imp-ts tools bun run test` | tome |
 | `imp-cypher` | `scripts/run-in-imp-cypher.sh run test` | — |
 | `imp-graph-view` | `scripts/run-in-imp-graph-view.sh run test` | — |
 | `tome-neo4j` | `scripts/run-in-tome-neo4j.sh run test` | heavy Neo4j CI lives in that repo |
 | `tome-postgres` | `scripts/run-in-tome-postgres.sh run test` | heavy Postgres CI lives in that repo |
-| `marloth-story` | `scripts/build-static-site.sh` | CI: `.github/workflows/deploy-static-site.yml` |
-| `silentorb-web` | `scripts/build-silentorb-web.sh` | CI: `.github/workflows/deploy-static-site.yml` |
+| `marloth-story` | `scripts/ci-local.sh marloth-story --no-upstream` after `scripts/ci-local.sh tome` | CI: `.github/workflows/deploy-static-site.yml` (tome's reusable workflow) |
+| `silentorb-web` | `scripts/ci-local.sh silentorb-web --no-upstream` after `scripts/ci-local.sh tome` | CI: `.github/workflows/deploy-static-site.yml` (tome's reusable workflow) |
 | `translucence` | `scripts/run -C ../translucence tools bun run validate:workspace` | its workflows, if any |
 | workbench | `scripts/compose config -q` when compose changes | — |
 
