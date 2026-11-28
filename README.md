@@ -15,7 +15,7 @@ parent/
   silentorb-web/         # optional — corporate website
   silentorb-agents/      # optional — agent skill library
   translucence/          # optional — Bible-article corpus
-  imp-spec/ imp-cypher/ imp-graph-view/ tome-neo4j/ tome-postgres/ tome-rust-server/ mir/   # optional
+  imp-spec/ tome-spec/ imp-cypher/ imp-graph-view/ tome-neo4j/ tome-postgres/ tome-rust-server/ mir/   # optional
 ```
 
 You can override sibling paths in `.devcontainer/.env` (see `.env.example`).

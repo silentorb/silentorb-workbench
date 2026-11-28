@@ -2,7 +2,7 @@
 
 **silentorb-workbench** orchestrates development across Tome tooling and the domain corpora. It owns `.devcontainer/` (the Compose stack), `docker/`, `scripts/`, and these docs. Product guidance lives in each sibling repo's `AGENTS.md` / `docs/`, so prefer the nearest one.
 
-**Start here for Tome features, terminology, or the design graph:** [`docs/agent-index.md`](docs/agent-index.md). It routes a task to the single feature doc to read and defines Node / Relationship / Relational role / Page / etc. Don't read every feature doc by default.
+**Start here for Tome features, terminology, or the design graph:** [`docs/agent-index.md`](docs/agent-index.md). It routes a task to the single doc to read and defines Core Tome / Doc Tome / Node / Relationship / Relational role / Page / etc. Language-neutral Core Tome contracts are in `../tome-spec`, and TS and Doc Tome docs in `../tome/docs/features/`. Don't read every doc by default.
 
 ## Repos
 
@@ -17,6 +17,7 @@ All are siblings of this workbench (`../<repo>`, or `/workspaces/<repo>` inside 
 | `../silentorb-web` | opt | Silent Orb corporate site (Tome static site) |
 | `../silentorb-agents` | opt | Agent skill library: `.claude/skills` and `.agents/skills` link into it |
 | `../imp-spec` | opt | Language-neutral Imp specs. Imp Translator/runtime specs are in `../imp-ts/docs/features/` |
+| `../tome-spec` | opt | Language-neutral **Core Tome** specs: model, interface reference, server architecture. Doc Tome (editor/docs layer) stays in `../tome/docs/features/`. Dev/agent guidance only; no build depends on it |
 | `../imp-cypher` | opt | Imp → Cypher translator (compile-only tests, no Neo4j) |
 | `../imp-graph-view` | opt | Imp ↔ React Flow converters + Precise graph canvas |
 | `../tome-neo4j`, `../tome-postgres` | opt | Graph / SQL backends for Tome (their own `docker compose` sidecars) |
@@ -49,10 +50,11 @@ Bun and Cargo run in Compose services, not on the host. The scripts below work f
 
 - Make focused, incremental changes, and avoid unrelated refactors.
 - **Compatibility (responsible prototyping).** Configuration and canonical flat-file data storage have external consumers. That covers content-model files, project/server config, documented container/env config, and `content/` nodes/relationships/archive.
-  - **Default to dual-support** for those: add the new path, keep the legacy path working for a few versions, and register the legacy path in `../tome/docs/features/compatibility.md`. Ask the user only when dual-support would be costly, ambiguous, or would create a long-lived fork.
+  - **Default to dual-support** for those: add the new path, keep the legacy path working for a few versions, and register the legacy path in its layer's registry. Core Tome surfaces go in `../tome-spec/docs/interface/compatibility.md`, and Doc Tome / TS surfaces in `../tome/docs/features/compatibility.md`. Ask the user only when dual-support would be costly, ambiguous, or would create a long-lived fork.
   - Package APIs, HTTP/editor API shapes, and TS export names are **not** dual-supported. Hard-break them and migrate workspace dependents in the same change.
 - **Lock-step interfaces.** Workspace repos must stay mutually compatible. Apply every interface change to **every** dependent in the same change. Internal corpora move to the new path even while the legacy path stays registered for external callers.
 - **Propagate tome breaking changes** (content-model schema/version bumps, package/API signatures, CLI flags, build/output contracts) to every dependent:
+  - `../tome-spec`: update it for every **Core Tome** contract change (storage format, Core model-file fields, server config/env, Core HTTP routes)
   - `../marloth-story`, `../silentorb-web`, `../translucence`
   - `../tome-rust-server`: external interfaces stay lock-step. Re-record its goldens with `scripts/tome-rust-conformance.sh`, then port or flag each difference.
   - their CI workflows

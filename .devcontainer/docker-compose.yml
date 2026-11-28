@@ -14,6 +14,7 @@ x-repo-volumes: &repo-volumes
   - ${SILENTORB_AGENTS_REPO:-../../silentorb-agents}:/workspaces/silentorb-agents:cached
   - ${IMP_REPO:-../../imp-ts}:/workspaces/imp-ts:cached
   - ${IMP_SPEC_REPO:-../../imp-spec}:/workspaces/imp-spec:cached
+  - ${TOME_SPEC_REPO:-../../tome-spec}:/workspaces/tome-spec:cached
   - ${IMP_CYPHER_REPO:-../../imp-cypher}:/workspaces/imp-cypher:cached
   - ${IMP_GRAPH_VIEW_REPO:-../../imp-graph-view}:/workspaces/imp-graph-view:cached
   - ${TOME_NEO4J_REPO:-../../tome-neo4j}:/workspaces/tome-neo4j:cached
@@ -128,6 +129,7 @@ services:
       - ${SILENTORB_AGENTS_REPO:-../../silentorb-agents}:/workspaces/silentorb-agents:cached
       - ${IMP_REPO:-../../imp-ts}:/workspaces/imp-ts:cached
       - ${IMP_SPEC_REPO:-../../imp-spec}:/workspaces/imp-spec:cached
+      - ${TOME_SPEC_REPO:-../../tome-spec}:/workspaces/tome-spec:cached
       - ${IMP_CYPHER_REPO:-../../imp-cypher}:/workspaces/imp-cypher:cached
       - ${IMP_GRAPH_VIEW_REPO:-../../imp-graph-view}:/workspaces/imp-graph-view:cached
       - ${TOME_NEO4J_REPO:-../../tome-neo4j}:/workspaces/tome-neo4j:cached
