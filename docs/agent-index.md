@@ -22,6 +22,7 @@ For **design data** (what nodes mean, how they relate conceptually), also read `
 | Core vs Doc Tome boundary, glossary | `../tome-spec/docs/model/overview.md` |
 | Nodes, relationships, projections, enums, archive semantics | `../tome-spec/docs/model/graph.md` |
 | Relationship types, traits, predicates, member scopes (ontology) | `../tome-spec/docs/model/ontology.md` (TS: `../tome/docs/features/ontology.md`) |
+| Typing (core is-a), canonical core ids, built-in membership type | `../tome-spec/docs/model/core-ontology.md` (TS: `../tome/docs/features/ontology.md` § Core ontology) |
 | Sets, type tables, membership scalars | `../tome-spec/docs/model/sets-and-type-tables.md` (TS: `../tome/docs/features/sets.md`, `table-schemas.md`) |
 | Multi-corpus sessions, ownership, dual-write, model merge | `../tome-spec/docs/model/corpora.md` (TS + editor chrome: `../tome/docs/features/multi-corpus.md`) |
 | Identity, sessions, authorizers | `../tome-spec/docs/model/access.md` (TS program charter: `../tome/docs/features/multi-user.md`) |
@@ -86,7 +87,8 @@ For **design data** (what nodes mean, how they relate conceptually), also read `
 | **Page** | Doc Tome's UI representation of a node (`NodePageView`, sections, `getNodePageDetail`). Not a raw export file |
 | **Feature** (unqualified) | A **design node** in the Marloth corpus, unless the context clearly means a project feature |
 | **Schema** | `schema.json` enums and legacy `relationshipRules`. Not SQLite DDL. Endpoint pairing lives on `associations.json` `endpoints` |
-| **Type table** | Any node used as a set-membership type and/or declared in `table-schemas.json` |
+| **is-a** | Core relationship type `01TMEC0RE000000000000001SA`: b is a kind of a (instance or subtype alike). The source of type identity; a node's types are the is-a closure |
+| **Type table** | A type: a node other nodes are is-a, and/or declared in `table-schemas.json`. Legacy: set membership into a declared type table still types (compat `set-membership-typing`) |
 | **Extension** | An externally packaged library of Tome components, loaded at runtime from project config (a Doc Tome project feature) |
 | **Extension component** | One integration unit within an extension (`kind` + `implementationId`) |
 
