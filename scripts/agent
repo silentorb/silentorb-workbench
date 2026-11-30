@@ -16,7 +16,8 @@
 #
 # --host-loopback lets the agent reach services bound to the host's 127.0.0.1 (e.g. Ollama)
 # as host.containers.internal. Off by default.
-# Run `recreate` after cloning a new sibling repo so it gets mounted.
+# Run `recreate` after cloning a new sibling repo so it gets mounted, and after changing
+# AURA_EDITOR_WIN_OUT in docker/.env (a host dir, mounted at /win-out).
 set -euo pipefail
 # shellcheck source=lib/paths.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
@@ -28,11 +29,25 @@ fi
 
 NAME="${AGENT_CONTAINER:-silentorb-agent}"
 IMAGE="${AGENT_IMAGE:-localhost/silentorb-agent:local}"
-# Sibling repos mounted at /workspaces/<repo> (missing ones are skipped).
+# Sibling repos mounted read-write at /opt/<repo> (missing ones are skipped).
 REPOS=(silentorb-workbench tome marloth-story translucence silentorb-web silentorb-agents
   imp-ts imp-spec tome-spec imp-rs imp-cypher imp-graph-view tome-neo4j tome-postgres
-  tome-rust-server mir)
-PORTS=(3847 5173 3848 8080 8787)
+  tome-rust-server mir aura-engine aura-editor imp-lab)
+# tome editor/API, tome-rust-server, static sites; 1420: Imp Lab's Vite dev server.
+PORTS=(3847 5173 3848 8080 8787 1420)
+WIN_OUT_MOUNT=/win-out
+
+# AURA_EDITOR_WIN_OUT from docker/.env: a host dir for Imp Lab Windows build output
+# (absolute, or relative to docker/). Prints nothing when unset.
+win_out_dir() {
+  local env_file="${WORKBENCH_ROOT}/docker/.env" value
+  [[ -f "$env_file" ]] || return 0
+  value="$(grep -E '^AURA_EDITOR_WIN_OUT=' "$env_file" | tail -n1 | cut -d= -f2- || true)"
+  value="${value%\"}"; value="${value#\"}"
+  [[ -n "$value" ]] || return 0
+  [[ "$value" == /* ]] || value="${WORKBENCH_ROOT}/docker/${value}"
+  printf '%s\n' "$value"
+}
 
 # cgroupfs: Podman's systemd cgroup manager fails builds in shells without a systemd user
 # session (e.g. ones the desktop app starts), and the agent needs no systemd units.
@@ -58,13 +73,22 @@ create() {
     --security-opt label=disable --security-opt unmask=/proc/sys
     -v silentorb-agent-containers:/home/vscode/.local/share/containers
     -v silentorb-claude-home:/home/vscode/.claude
-    -v silentorb-tome-node-modules:/workspaces/tome/node_modules
+    -v silentorb-tome-node-modules:${CONTAINER_ROOT}/tome/node_modules
     -e TERM -e COLORTERM
   )
   local repo
   for repo in "${REPOS[@]}"; do
     [[ -d "${DEV_ROOT}/${repo}" ]] && args+=(-v "${DEV_ROOT}/${repo}:${CONTAINER_ROOT}/${repo}")
   done
+  local win_out
+  win_out="$(win_out_dir)"
+  if [[ -n "$win_out" ]]; then
+    if [[ -d "$win_out" ]]; then
+      args+=(-v "${win_out}:${WIN_OUT_MOUNT}" -e "AURA_EDITOR_WIN_OUT_MOUNT=${WIN_OUT_MOUNT}")
+    else
+      echo "warning: AURA_EDITOR_WIN_OUT=${win_out} is not a directory; Windows builds go to .win-out/" >&2
+    fi
+  fi
   [[ -f "${HOME}/.gitconfig" ]] && args+=(-v "${HOME}/.gitconfig:/home/vscode/.gitconfig:ro")
   [[ -d "${HOME}/.config/opencode" ]] && args+=(-v "${HOME}/.config/opencode:/home/vscode/.config/opencode")
   [[ -d "${HOME}/.local/share/opencode" ]] && args+=(-v "${HOME}/.local/share/opencode:/home/vscode/.local/share/opencode")
@@ -76,7 +100,7 @@ create() {
     args+=(--network "pasta:--map-host-loopback,169.254.1.3" --add-host "host.containers.internal:169.254.1.3")
   fi
   "${PODMAN[@]}" run "${args[@]}" "$IMAGE" >/dev/null
-  echo "Started ${NAME}. Editor/API: scripts/compose up -d tome (inside), then http://127.0.0.1:5173" >&2
+  echo "Started ${NAME}. Editor/API: scripts/compose up -d tome, then http://127.0.0.1:5173" >&2
 }
 
 up() {
@@ -120,6 +144,6 @@ case "$cmd" in
     up
     exec "${PODMAN[@]}" exec "$(tty_flags)" "${workdir[@]}" "$NAME" "$@"
     ;;
-  -h | --help | "") sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; [[ -n "$cmd" ]] ;;
+  -h | --help | "") sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; [[ -n "$cmd" ]] ;;
   *) echo "unknown command: $cmd (try -h)" >&2; exit 2 ;;
 esac

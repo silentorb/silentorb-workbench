@@ -1,6 +1,8 @@
 # Agent container: the one container the WSL host runs (rootless Podman). Claude Code,
-# OpenCode, Bun and every workbench script run here. Its own rootless Podman (nested,
-# no --privileged) runs the rest of the stack: tome, tome-rust-server, sidecars, CI images.
+# OpenCode, Bun and every workbench script run here, with sibling repos at /opt/<repo>.
+# Its own rootless Podman (nested, no --privileged) runs the rest of the stack: tome,
+# tome-rust-server, sidecars, CI images, and the aura toolchains (engine, imp-lab,
+# editor-windows).
 # Started by scripts/agent; see AGENTS.md § Running things.
 FROM debian:trixie
 
@@ -27,7 +29,7 @@ ENV LANG=en_US.UTF-8
 RUN useradd -m -u 1000 -s /bin/bash vscode \
  && echo 'vscode:1:999' > /etc/subuid && echo 'vscode:1001:64535' >> /etc/subuid \
  && cp /etc/subuid /etc/subgid \
- && mkdir -p /workspaces/tome/node_modules && chown -R vscode:vscode /workspaces \
+ && mkdir -p /opt/tome/node_modules && chown vscode:vscode /opt /opt/tome /opt/tome/node_modules \
  && git config --system --add safe.directory '*'
 
 COPY containers.conf /etc/containers/containers.conf
@@ -69,7 +71,7 @@ RUN mkdir -p /home/vscode/.claude \
              /home/vscode/.local/state \
              /home/vscode/.cache
 
-WORKDIR /workspaces/silentorb-workbench
+WORKDIR /opt/silentorb-workbench
 # catatonit as PID 1 reaps orphans (inner conmon processes reparent to it); the
 # entrypoint starts the Podman API socket.
 ENTRYPOINT ["/usr/bin/catatonit", "--", "/usr/local/bin/agent-entrypoint"]

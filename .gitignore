@@ -27,3 +27,7 @@ htmlcov/
 # Claude Code local state
 .claude/worktrees/
 .claude/settings.local.json
+
+# Aura: Imp Lab Windows build fallback output and the assembled local pack
+.win-out/
+.aura-pack/

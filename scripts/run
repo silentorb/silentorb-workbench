@@ -2,7 +2,7 @@
 # Run a command in the agent container or in an inner Compose service.
 #   scripts/run [-C <dir>] agent <cmd...>     # in the agent container itself (Bun, git, …)
 #   scripts/run [-C <dir>] <service> <cmd...> # in an inner service (docker/compose.yml)
-# -C works like git -C; host paths ~/dev/<repo>/... map to /workspaces/<repo>/...
+# -C works like git -C; host paths ~/dev/<repo>/... map to /opt/<repo>/...
 # Without -C, `agent` runs in $PWD and a service in its own working_dir.
 # On the host this re-execs inside the agent container (starting it if needed). Inner
 # services are started if needed (never recreated).
@@ -35,6 +35,7 @@ if [[ "$service" == agent ]]; then
 fi
 
 compose=(docker-compose -p "$COMPOSE_PROJECT" -f "$COMPOSE_FILE")
+case "$service" in imp-lab | editor-windows) ensure_engine_image ;; esac
 "${compose[@]}" up -d --no-recreate "$service" >/dev/null 2>&1 \
   || "${compose[@]}" up -d --no-recreate "$service"
 

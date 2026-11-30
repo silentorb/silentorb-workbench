@@ -81,6 +81,11 @@ push_repo() {
     return 0
   fi
 
+  if ! git -C "$path" remote get-url origin >/dev/null 2>&1; then
+    echo "    skip: no origin remote (${path})"
+    return 0
+  fi
+
   local -a push_args=()
   if [[ "$follow_tags" -eq 1 ]]; then
     push_args+=(--follow-tags)
@@ -113,8 +118,13 @@ push_repo "silentorb-workbench" "$WORKBENCH_ROOT"
 push_named "tome" 1
 push_named "imp-ts"
 push_named "imp-spec"
+push_named "imp-rs"
 push_named "imp-cypher"
 push_named "imp-graph-view"
+# Aura: imp-lab hosts the aura-editor extensions; aura-engine path-deps imp-rs.
+push_named "imp-lab"
+push_named "aura-engine"
+push_named "aura-editor"
 push_named "tome-neo4j"
 push_named "tome-postgres"
 push_named "silentorb-agents"

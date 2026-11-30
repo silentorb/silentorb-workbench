@@ -1,8 +1,9 @@
 # Source from other scripts: source "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
 # Sibling repos live next to this workbench on the host (../<repo>) and at
-# /workspaces/<repo> in the agent container (scripts/agent), where every script runs.
+# /opt/<repo> in the agent container (scripts/agent) and its inner services, where every
+# script runs. Sibling-relative paths (../imp-rs) resolve the same everywhere.
 WORKBENCH_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-CONTAINER_ROOT=/workspaces
+CONTAINER_ROOT=/opt
 
 # True inside the agent container (set by docker/agent/Dockerfile).
 in_agent_container() { [[ "${SILENTORB_AGENT:-}" == 1 ]]; }
@@ -30,8 +31,13 @@ TOME_NEO4J="${TOME_NEO4J:-${DEV_ROOT}/tome-neo4j}"
 TOME_POSTGRES="${TOME_POSTGRES:-${DEV_ROOT}/tome-postgres}"
 TOME_RUST_SERVER="${TOME_RUST_SERVER:-${DEV_ROOT}/tome-rust-server}"
 MIR="${MIR:-${DEV_ROOT}/mir}"
+AURA_ENGINE="${AURA_ENGINE:-${DEV_ROOT}/aura-engine}"
+AURA_EDITOR="${AURA_EDITOR:-${DEV_ROOT}/aura-editor}"
+IMP_LAB="${IMP_LAB:-${DEV_ROOT}/imp-lab}"
+# Base image of imp-lab and editor-windows (see docker/compose.yml, profile aura).
+ENGINE_IMAGE=localhost/aura-engine-dev:local
 
-# Host path -> agent-container path (~/dev/<repo>/x -> /workspaces/<repo>/x); prints
+# Host path -> agent-container path (~/dev/<repo>/x -> /opt/<repo>/x); prints
 # nothing for paths outside DEV_ROOT.
 to_container_path() {
   case "$1/" in
@@ -50,4 +56,12 @@ in_agent() {
   workdir="$(to_container_path "$PWD")"
   exec "${WORKBENCH_ROOT}/scripts/agent" exec ${workdir:+-w "$workdir"} \
     bash "${CONTAINER_ROOT}/silentorb-workbench/scripts/$(basename "$self")" "$@"
+}
+
+# Agent only: build the aura engine image if it's missing, so imp-lab / editor-windows can
+# build FROM it (the classic builder on the Podman API has no additional_contexts).
+ensure_engine_image() {
+  podman image exists "$ENGINE_IMAGE" && return 0
+  echo "Building the aura engine base image ($ENGINE_IMAGE)..." >&2
+  docker-compose -p "$COMPOSE_PROJECT" -f "$COMPOSE_FILE" --profile aura build engine
 }

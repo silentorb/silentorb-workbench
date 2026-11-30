@@ -1,6 +1,6 @@
 # Agent index: Tome features, terminology, design graph
 
-An on-demand reference for agents, linked from [`AGENTS.md`](../AGENTS.md). Paths are relative to the workbench root, and sibling repos are `../<repo>`.
+An on-demand reference for agents, linked from the tome workspace ([`workspaces/tome/AGENTS.md`](../workspaces/tome/AGENTS.md)). Paths are relative to the workbench root, and sibling repos are `../<repo>`.
 
 ## Where Tome docs live
 

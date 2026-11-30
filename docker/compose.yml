@@ -2,30 +2,53 @@
 # scripts/compose (docker-compose v2 on its API socket). The WSL host runs only the agent container
 # (scripts/agent); everything here is nested under it.
 #
-# Paths are agent-container paths: sibling repos are at /workspaces/<repo>, so ../../<repo>
-# from this file. Bind mounts are recursive, so /workspaces/tome brings along the agent's
-# tome-node-modules volume at /workspaces/tome/node_modules (one install for agent + tome).
+# Paths are agent-container paths: sibling repos are at /opt/<repo>, so ../../<repo> from
+# this file, and services mount them at the same /opt/<repo> paths, so sibling-relative
+# paths (aura-engine's ../imp-rs Cargo deps, aura-editor's ../imp-lab) resolve the same on
+# the host, in the agent, and in these services. Bind mounts are recursive, so /opt/tome
+# brings along the agent's tome-node-modules volume at /opt/tome/node_modules (one install
+# for agent + tome). Repos are mounted read-write everywhere.
 # Inner containers default to userns=keep-id (docker/agent/containers.conf): their uid
 # 1000 (vscode) is you, so files they write to the repos stay yours.
+#
+# Profiles: tome starts by default; rust (tome-rust-server), aura (engine, imp-lab) and
+# windows (editor-windows) start when named (scripts/run <svc>, scripts/compose up -d <svc>).
+# imp-lab and editor-windows build FROM the aura engine image. The classic builder on the
+# Podman API has no additional_contexts, so scripts/compose, scripts/run and the Windows
+# build script build engine first (ensure_engine_image in scripts/lib/paths.sh).
 # Local overrides: docker/.env (template: docker/.env.example).
 name: silentorb-workbench
 
 x-tome-volumes: &tome-volumes
-  - ${TOME_REPO:-../../tome}:/workspaces/tome
-  - ${MARLOTH_REPO:-../../marloth-story}:/workspaces/marloth-story
-  - ${TRANSLUCENCE_REPO:-../../translucence}:/workspaces/translucence
-  - ${SILENTORB_WEB_REPO:-../../silentorb-web}:/workspaces/silentorb-web
-  - ${IMP_REPO:-../../imp-ts}:/workspaces/imp-ts
-  - ${IMP_GRAPH_VIEW_REPO:-../../imp-graph-view}:/workspaces/imp-graph-view
+  - ${TOME_REPO:-../../tome}:/opt/tome
+  - ${MARLOTH_REPO:-../../marloth-story}:/opt/marloth-story
+  - ${TRANSLUCENCE_REPO:-../../translucence}:/opt/translucence
+  - ${SILENTORB_WEB_REPO:-../../silentorb-web}:/opt/silentorb-web
+  - ${IMP_REPO:-../../imp-ts}:/opt/imp-ts
+  - ${IMP_GRAPH_VIEW_REPO:-../../imp-graph-view}:/opt/imp-graph-view
   # Rust port: fixtures + goldens for the TS reference recorder (scripts/tome-rust-conformance.sh).
-  - ${TOME_RUST_SERVER_REPO:-../../tome-rust-server}:/workspaces/tome-rust-server
+  - ${TOME_RUST_SERVER_REPO:-../../tome-rust-server}:/opt/tome-rust-server
 
 x-tome-rust-server-volumes: &tome-rust-server-volumes
-  - ${TOME_RUST_SERVER_REPO:-../../tome-rust-server}:/workspaces/tome-rust-server
+  - ${TOME_RUST_SERVER_REPO:-../../tome-rust-server}:/opt/tome-rust-server
   # Cargo path dependency (../imp-rs) of the tome-rust-server workspace.
-  - ${IMP_RS_REPO:-../../imp-rs}:/workspaces/imp-rs:ro
+  - ${IMP_RS_REPO:-../../imp-rs}:/opt/imp-rs
+  # Image-internal cargo target dir (CARGO_TARGET_DIR in tome-rust-server's Dockerfile.dev).
   - tome-rust-server-cargo-target:/workspaces/target
   - tome-rust-server-cargo-registry:/usr/local/cargo/registry
+
+x-aura-volumes: &aura-volumes
+  - ${WORKBENCH_REPO:-..}:/opt/silentorb-workbench
+  - ${AURA_ENGINE_REPO:-../../aura-engine}:/opt/aura-engine
+  - ${AURA_EDITOR_REPO:-../../aura-editor}:/opt/aura-editor
+  - ${IMP_RS_REPO:-../../imp-rs}:/opt/imp-rs
+  - ${IMP_SPEC_REPO:-../../imp-spec}:/opt/imp-spec
+  - ${IMP_LAB_REPO:-../../imp-lab}:/opt/imp-lab
+  - ${IMP_REPO:-../../imp-ts}:/opt/imp-ts
+  - ${IMP_GRAPH_VIEW_REPO:-../../imp-graph-view}:/opt/imp-graph-view
+  # imp_mir (Mir sync fabric) lives in tome-rust-server; aura-engine path-deps it.
+  - ${TOME_RUST_SERVER_REPO:-../../tome-rust-server}:/opt/tome-rust-server
+  - ${MIR_REPO:-../../mir}:/opt/mir
 
 services:
   # Tome editor/API dev servers (image owned by tome). Started by default.
@@ -40,9 +63,9 @@ services:
       # that file sets authorization allow-everything for local/dev).
       # Multi-corpus: set TOME_CORPORA (+ dedicated TOME_DB_PATH); see scripts/tome.sh.
       # Optional explicit config (must be on a tome-mounted path), e.g.:
-      # TOME_SERVER_CONFIG=/workspaces/tome/packages/tome-server/config/tome-server.workbench.json
-      TOME_CONTENT_PATH: ${TOME_CONTENT_PATH:-/workspaces/marloth-story/content}
-      TOME_DB_PATH: ${TOME_DB_PATH:-/workspaces/marloth-story/data/tome.sqlite}
+      # TOME_SERVER_CONFIG=/opt/tome/packages/tome-server/config/tome-server.workbench.json
+      TOME_CONTENT_PATH: ${TOME_CONTENT_PATH:-/opt/marloth-story/content}
+      TOME_DB_PATH: ${TOME_DB_PATH:-/opt/marloth-story/data/tome.sqlite}
       TOME_SERVER_CONFIG: ${TOME_SERVER_CONFIG:-}
       TOME_CORPORA: ${TOME_CORPORA:-}
       TOME_EDITOR_DEV_HOST: "0.0.0.0"
@@ -52,11 +75,11 @@ services:
       TOME_PROFILING_LOG: ${TOME_PROFILING_LOG:-}
       TOME_PROFILING_MAX_MB: ${TOME_PROFILING_MAX_MB:-}
       TOME_PROFILING_BATCH_DELETE_MB: ${TOME_PROFILING_BATCH_DELETE_MB:-}
-      IMP_ROOT: ${IMP_ROOT:-/workspaces/imp-ts}
+      IMP_ROOT: ${IMP_ROOT:-/opt/imp-ts}
     ulimits:
       core: 0
     user: vscode
-    working_dir: /workspaces/tome
+    working_dir: /opt/tome
     command: ["/bin/bash", "scripts/dev-start.sh"]
     # Published in the agent's network namespace; scripts/agent forwards them to the host.
     ports:
@@ -74,13 +97,71 @@ services:
     image: tome-rust-server-dev:local
     volumes: *tome-rust-server-volumes
     environment:
-      TOME_CONTENT_PATH: ${TOME_RUST_CONTENT_PATH:-/workspaces/tome-rust-server/fixtures/basic-corpus/content}
+      TOME_CONTENT_PATH: ${TOME_RUST_CONTENT_PATH:-/opt/tome-rust-server/fixtures/basic-corpus/content}
       TOME_DB_PATH: ${TOME_RUST_DB_PATH:-/tmp/tome-rust-server/tome.sqlite}
     user: vscode
-    working_dir: /workspaces/tome-rust-server
+    working_dir: /opt/tome-rust-server
     command: ["cargo", "run", "--release", "-p", "tome_server"]
     ports:
       - "3848:3847"
+
+  # Aura engine build/test (Rust + ALSA); also imp-rs. Base image for imp-lab and
+  # editor-windows.
+  engine:
+    profiles: ["aura"]
+    image: localhost/aura-engine-dev:local
+    build:
+      context: aura-engine
+    volumes: *aura-volumes
+    user: vscode
+    working_dir: /opt/aura-engine
+    command: sleep infinity
+
+  # Imp Lab desktop host (Dockerfile owned by imp-lab; Bun + WebKitGTK). Also builds/tests
+  # aura-editor and assembles the Aura pack.
+  imp-lab:
+    profiles: ["aura"]
+    image: localhost/imp-lab:local
+    build:
+      context: ${IMP_LAB_REPO:-../../imp-lab}
+      dockerfile: docker/Dockerfile
+      args:
+        BASE_IMAGE: localhost/aura-engine-dev:local
+    volumes: *aura-volumes
+    environment:
+      AURA_SERVICE: imp-lab
+    user: vscode
+    working_dir: /opt/imp-lab
+    command: sleep infinity
+    # Vite dev server for `bun run tauri dev`; scripts/agent forwards it to the host.
+    ports:
+      - "1420:1420"
+
+  # On-demand Windows MSVC cross-compile (profile `windows`; use
+  # scripts/run-imp-lab-windows-build.sh). Same mounts as above plus /out, which is the
+  # agent's /win-out when scripts/agent mounted AURA_EDITOR_WIN_OUT, else .win-out/.
+  editor-windows:
+    profiles: ["windows"]
+    image: localhost/aura-editor-windows:local
+    build:
+      context: aura-editor-windows
+      args:
+        BASE_IMAGE: localhost/aura-engine-dev:local
+    volumes:
+      - ${WORKBENCH_REPO:-..}:/opt/silentorb-workbench
+      - ${AURA_ENGINE_REPO:-../../aura-engine}:/opt/aura-engine
+      - ${AURA_EDITOR_REPO:-../../aura-editor}:/opt/aura-editor
+      - ${IMP_RS_REPO:-../../imp-rs}:/opt/imp-rs
+      - ${IMP_SPEC_REPO:-../../imp-spec}:/opt/imp-spec
+      - ${IMP_LAB_REPO:-../../imp-lab}:/opt/imp-lab
+      - ${IMP_REPO:-../../imp-ts}:/opt/imp-ts
+      - ${IMP_GRAPH_VIEW_REPO:-../../imp-graph-view}:/opt/imp-graph-view
+      - ${TOME_RUST_SERVER_REPO:-../../tome-rust-server}:/opt/tome-rust-server
+      - ${MIR_REPO:-../../mir}:/opt/mir
+      - ${AURA_EDITOR_WIN_OUT_MOUNT:-../.win-out}:/out
+    user: vscode
+    working_dir: /opt/imp-lab
+    command: sleep infinity
 
 volumes:
   tome-rust-server-cargo-target:

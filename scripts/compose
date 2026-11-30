@@ -3,11 +3,16 @@
 # (docker/compose.yml) under the agent container. From the host it re-execs inside it.
 #   scripts/compose ps | logs <svc> | build [svc] | up -d <svc> | config
 #   scripts/compose rebuild <svc...>   build + recreate
+# Commands naming imp-lab / editor-windows build the aura engine base image first if it's
+# missing (they build FROM it).
 set -euo pipefail
 # shellcheck source=lib/paths.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
 in_agent "$0" "$@"
 compose=(docker-compose -p "$COMPOSE_PROJECT" -f "$COMPOSE_FILE")
+for arg in "$@"; do
+  case "$arg" in imp-lab | editor-windows) ensure_engine_image; break ;; esac
+done
 if [[ "${1:-}" == "rebuild" ]]; then
   shift
   "${compose[@]}" build "$@"
