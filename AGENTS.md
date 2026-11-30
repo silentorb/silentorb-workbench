@@ -22,6 +22,7 @@ All are siblings of this workbench (`../<repo>` on the host, `/workspaces/<repo>
 | `../imp-graph-view` | opt | Imp ↔ React Flow converters + Precise graph canvas |
 | `../tome-neo4j`, `../tome-postgres` | opt | Graph / SQL backends for Tome (their own `docker compose` sidecars) |
 | `../tome-rust-server` | opt | Rust Tome implementation (lock-step with TS Tome); hosts `imp_mir` |
+| `../imp-rs` | opt | Imp DAG format (Rust). Cargo path dependency of tome-rust-server, mounted read-only into its inner service |
 | `../mir` | opt | Mir / Miro sync-spec docs |
 
 ## Running things
