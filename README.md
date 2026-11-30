@@ -51,7 +51,7 @@ bash scripts/translucence-content-sync.sh
 bash scripts/run-in-tome-rust-server.sh bash scripts/check.sh
 scripts/run [-C <dir>] agent|<service> <cmd...>
 scripts/compose ps | logs <svc> | rebuild <svc>
-scripts/agent status | build | recreate [--host-loopback] | stop
+scripts/agent status | build | recreate | stop
 ```
 
 The VS Code tasks wrap the same scripts.
@@ -61,7 +61,5 @@ The VS Code tasks wrap the same scripts.
 `workspaces/<name>/AGENTS.md` scopes agent guidance to a focus area: `tome`, `imp`, `aura` (they overlap). Sessions start at the workbench root; in Claude Code, `/workspace <name>` loads one (`/workspace` lists them, `/clear` before switching). Aura scripts: `scripts/assemble-aura-pack.sh`, `scripts/run-imp-lab-windows-build.sh`.
 
 **Multi-corpus (opt-in):** set `TOME_CORPORA` plus a dedicated session `TOME_DB_PATH` in `docker/.env`, then `scripts/compose up -d tome`. Examples are in `docker/.env.example`; full details are in `../tome/docs/features/multi-corpus.md`.
-
-**OpenCode + host Ollama:** `scripts/agent recreate --host-loopback`, copy `docker/agent/opencode.example.json` to `~/.config/opencode/opencode.json`, then `scripts/agent opencode`.
 
 See [`AGENTS.md`](./AGENTS.md) for agent and developer conventions.

@@ -1,5 +1,5 @@
 # Agent container: the one container the WSL host runs (rootless Podman). Claude Code,
-# OpenCode, Bun and every workbench script run here, with sibling repos at /opt/<repo>.
+# Bun and every workbench script run here, with sibling repos at /opt/<repo>.
 # Its own rootless Podman (nested, no --privileged) runs the rest of the stack: tome,
 # tome-rust-server, sidecars, CI images, and the aura toolchains (engine, imp-lab,
 # editor-windows).
@@ -53,20 +53,17 @@ RUN curl -fsSL https://bun.sh/install | bash -s "bun-v1.3.13" \
 
 USER vscode
 ENV HOME=/home/vscode
-ENV PATH="/home/vscode/.local/bin:/home/vscode/.opencode/bin:${PATH}"
+ENV PATH="/home/vscode/.local/bin:${PATH}"
 # Claude config lives in the claude-home volume (CLAUDE_CONFIG_DIR keeps .claude.json there too).
 ENV CLAUDE_CONFIG_DIR=/home/vscode/.claude
 ENV SILENTORB_AGENT=1
 ENV XDG_RUNTIME_DIR=/tmp/xdg-runtime-vscode
 ENV DOCKER_HOST=unix:///tmp/xdg-runtime-vscode/podman/podman.sock
 
-RUN curl -fsSL https://claude.ai/install.sh | bash \
- && curl -fsSL https://opencode.ai/install | bash -s -- --no-modify-path
+RUN curl -fsSL https://claude.ai/install.sh | bash
 
 # Pre-create dirs that get volumes so they're owned by vscode, not root.
 RUN mkdir -p /home/vscode/.claude \
-             /home/vscode/.config/opencode \
-             /home/vscode/.local/share/opencode \
              /home/vscode/.local/share/containers \
              /home/vscode/.local/state \
              /home/vscode/.cache
