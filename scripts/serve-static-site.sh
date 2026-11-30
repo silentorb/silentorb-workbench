@@ -3,7 +3,7 @@ set -euo pipefail
 
 # shellcheck source=lib/paths.sh
 source "$(dirname "$0")/lib/paths.sh"
-in_tools "$0" "$@"  # host: re-exec in the `tools` service
+in_agent "$0" "$@"  # host: re-exec in the agent container
 
 PORT="${TOME_WEB_PORT:-${MARLOTH_WEB_PORT:-8787}}"
 OUT="${TOME_WEB_OUT_DIR:-${MARLOTH_WEB_OUT_DIR:-${MARLOTH}/dist/web}}"

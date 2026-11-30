@@ -18,15 +18,24 @@ parent/
   imp-spec/ tome-spec/ imp-cypher/ imp-graph-view/ tome-neo4j/ tome-postgres/ tome-rust-server/ mir/   # optional
 ```
 
-You can override sibling paths in `.devcontainer/.env` (see `.env.example`).
+Inner-stack overrides go in `docker/.env` (see `docker/.env.example`).
 
 ## Usage
 
-Work from WSL: Claude Code in this directory, or Cursor via `silentorb-workbench.code-workspace`. Bun and Cargo run in Docker Compose services (`.devcontainer/docker-compose.yml`), and the scripts re-exec into them from the host:
+Host prerequisite: rootless Podman (WSL, with subuids for your user). The host runs one container, the **agent container**, and everything else is nested under it with Podman-in-Podman (no `--privileged`):
+
+```bash
+scripts/agent up        # build the image if missing (docker/agent/) and start it
+scripts/agent claude    # Claude Code inside it (log in once; kept in a volume)
+scripts/agent shell     # bash inside it
+```
+
+Inside, siblings are at `/workspaces/<repo>`. Bun, git and the scripts run in place. The inner Compose stack (`docker/compose.yml`) runs on the agent's own Podman:
 
 - **tome**: the editor at http://127.0.0.1:5173 and the API at http://127.0.0.1:3847. `scripts/compose up -d tome` starts it. `bash scripts/tome.sh [-d]` starts it with Marloth + Translucence + Silent Orb.
-- **tools**: an on-demand Bun toolbox used by the scripts below
 - **tome-rust-server**: the Rust port, started on demand
+
+Every script also works from the host, where it re-execs inside the agent container:
 
 ```bash
 bash scripts/run-in-tome.sh run test        # full Tome suite (typecheck + tests)
@@ -38,13 +47,15 @@ bash scripts/serve-silentorb-web.sh         # http://127.0.0.1:8080/
 bash scripts/marloth-content-sync.sh        # rebuild ../marloth-story/data/tome.sqlite
 bash scripts/translucence-content-sync.sh
 bash scripts/run-in-tome-rust-server.sh bash scripts/check.sh
+scripts/run [-C <dir>] agent|<service> <cmd...>
 scripts/compose ps | logs <svc> | rebuild <svc>
+scripts/agent status | build | recreate [--host-loopback] | stop
 ```
 
 The VS Code tasks wrap the same scripts.
 
-**Multi-corpus (opt-in):** set `TOME_CORPORA` plus a dedicated session `TOME_DB_PATH` in `.devcontainer/.env`, then `scripts/compose up -d tome`. Examples are in `.env.example`; full details are in `../tome/docs/features/multi-corpus.md`.
+**Multi-corpus (opt-in):** set `TOME_CORPORA` plus a dedicated session `TOME_DB_PATH` in `docker/.env`, then `scripts/compose up -d tome`. Examples are in `docker/.env.example`; full details are in `../tome/docs/features/multi-corpus.md`.
 
-**Optional Dev Container:** "Reopen in Container" attaches to the `workbench` service (Bun + OpenCode). Inside it, siblings are at `/workspaces/<repo>`. `scripts/opencode.sh` (run from the host) starts the Ollama bridge and runs OpenCode there.
+**OpenCode + host Ollama:** `scripts/agent recreate --host-loopback`, copy `docker/agent/opencode.example.json` to `~/.config/opencode/opencode.json`, then `scripts/agent opencode`.
 
 See [`AGENTS.md`](./AGENTS.md) for agent and developer conventions.

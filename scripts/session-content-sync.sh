@@ -5,7 +5,7 @@ set -euo pipefail
 
 # shellcheck source=lib/paths.sh
 source "$(dirname "$0")/lib/paths.sh"
-in_tools "$0" "$@"  # host: re-exec in the `tools` service
+in_agent "$0" "$@"  # host: re-exec in the agent container
 
 for dir in \
   "${MARLOTH}/content" \

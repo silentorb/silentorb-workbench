@@ -1,4 +1,4 @@
-# Large paths not needed for devcontainer dependency layer (CI + local image build).
+# Large paths not needed for image build contexts (CI + local image build).
 dist/
 .git/
 .github/

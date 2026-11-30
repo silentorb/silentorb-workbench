@@ -3,7 +3,7 @@ set -euo pipefail
 
 # shellcheck source=lib/paths.sh
 source "$(dirname "$0")/lib/paths.sh"
-in_tools "$0" "$@"  # host: re-exec in the `tools` service
+in_agent "$0" "$@"  # host: re-exec in the agent container
 
 if [[ ! -f "${IMP_GRAPH_VIEW}/package.json" ]]; then
   echo "imp-graph-view repo not found at ${IMP_GRAPH_VIEW} (expected package.json)" >&2

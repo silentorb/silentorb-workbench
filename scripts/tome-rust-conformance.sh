@@ -9,14 +9,11 @@ set -euo pipefail
 #
 # `record` runs a one-off container of the Compose `tome` service (TS reference) with the
 # tome-rust-server repo mounted, serving each fixture from a scratch copy. `check` runs the
-# tome-rust-server dev container (cargo). Run from the WSL host; any cwd.
-if [[ -f /.dockerenv ]]; then
-  echo "Run scripts/tome-rust-conformance.sh from the WSL host, not inside a devcontainer." >&2
-  exit 1
-fi
+# tome-rust-server dev container (cargo). Any cwd, host or agent container.
 
 # shellcheck source=lib/paths.sh
 source "$(dirname "$0")/lib/paths.sh"
+in_agent "$0" "$@"  # host: re-exec in the agent container
 
 compose() {
   "$WORKBENCH_ROOT/scripts/compose" "$@"

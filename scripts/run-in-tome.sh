@@ -3,7 +3,7 @@ set -euo pipefail
 
 # shellcheck source=lib/paths.sh
 source "$(dirname "$0")/lib/paths.sh"
-in_tools "$0" "$@"  # host: re-exec in the `tools` service
+in_agent "$0" "$@"  # host: re-exec in the agent container
 
 if [[ ! -d "${TOME}/packages/tome-db" ]] || [[ ! -d "${TOME}/packages/tome-flatfile" ]] || [[ ! -d "${TOME}/packages/tome-sqlite" ]]; then
   echo "tome repo not found at ${TOME} (expected packages: tome-db, tome-flatfile, tome-sqlite)" >&2

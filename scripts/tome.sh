@@ -2,18 +2,13 @@
 set -euo pipefail
 
 # Start the Tome editor/API with Marloth + Translucence + Silent Orb (all read/write)
-# via the Compose `tome` service (same Compose project as the Dev Containers stack, so
-# the host launcher and Cursor share one tome container).
-#
-# Run from the WSL host (not inside a devcontainer); any cwd.
+# via the inner Compose `tome` service (nested under the agent container). Any cwd,
+# host or agent container.
 #   scripts/tome.sh [-d]
-if [[ -f /.dockerenv ]]; then
-  echo "Run scripts/tome.sh from the WSL host, not inside a devcontainer." >&2
-  exit 1
-fi
 
 # shellcheck source=lib/paths.sh
 source "$(dirname "$0")/lib/paths.sh"
+in_agent "$0" "$@"  # host: re-exec in the agent container
 
 missing=0
 for check in "$TOME/packages/tome-db" "$MARLOTH/content" "$TRANSLUCENCE/content" "$SILENTORB/content" "$IMP_TS"; do

@@ -3,9 +3,9 @@
   "provider": {
     "ollama": {
       "npm": "@ai-sdk/openai-compatible",
-      "name": "Ollama (host via bridge)",
+      "name": "Ollama (host loopback; scripts/agent up --host-loopback)",
       "options": {
-        "baseURL": "http://host.docker.internal:11435/v1",
+        "baseURL": "http://host.containers.internal:11434/v1",
         "apiKey": "ollama"
       },
       "models": {

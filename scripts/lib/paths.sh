@@ -1,15 +1,19 @@
 # Source from other scripts: source "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
 # Sibling repos live next to this workbench on the host (../<repo>) and at
-# /workspaces/<repo> inside Compose containers.
+# /workspaces/<repo> in the agent container (scripts/agent), where every script runs.
 WORKBENCH_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-if [[ -f /.dockerenv ]]; then
-  DEV_ROOT="${DEV_ROOT:-/workspaces}"
+CONTAINER_ROOT=/workspaces
+
+# True inside the agent container (set by docker/agent/Dockerfile).
+in_agent_container() { [[ "${SILENTORB_AGENT:-}" == 1 ]]; }
+
+if in_agent_container; then
+  DEV_ROOT="${DEV_ROOT:-${CONTAINER_ROOT}}"
 else
   DEV_ROOT="${DEV_ROOT:-$(cd "${WORKBENCH_ROOT}/.." && pwd)}"
 fi
-CONTAINER_ROOT=/workspaces
-COMPOSE_PROJECT="${COMPOSE_PROJECT:-silentorb-workbench_devcontainer}"
-COMPOSE_FILE="${WORKBENCH_ROOT}/.devcontainer/docker-compose.yml"
+COMPOSE_PROJECT="${COMPOSE_PROJECT:-silentorb-workbench}"
+COMPOSE_FILE="${WORKBENCH_ROOT}/docker/compose.yml"
 
 TOME="${TOME:-${DEV_ROOT}/tome}"
 MARLOTH="${MARLOTH:-${DEV_ROOT}/marloth-story}"
@@ -27,13 +31,23 @@ TOME_POSTGRES="${TOME_POSTGRES:-${DEV_ROOT}/tome-postgres}"
 TOME_RUST_SERVER="${TOME_RUST_SERVER:-${DEV_ROOT}/tome-rust-server}"
 MIR="${MIR:-${DEV_ROOT}/mir}"
 
-# Bun-based scripts call this first: on the host they re-exec themselves inside the
-# on-demand `tools` service (Bun 1.3.13), keeping the caller's working directory.
-#   in_tools "$0" "$@"
-in_tools() {
-  [[ -f /.dockerenv ]] && return 0
+# Host path -> agent-container path (~/dev/<repo>/x -> /workspaces/<repo>/x); prints
+# nothing for paths outside DEV_ROOT.
+to_container_path() {
+  case "$1/" in
+    "$DEV_ROOT"/*) local rel="${1#"$DEV_ROOT"}"; printf '%s\n' "${CONTAINER_ROOT}${rel%/}" ;;
+  esac
+}
+
+# Every workbench script calls this first: on the host it re-execs the script inside
+# the agent container (starting it if needed), keeping the caller's working directory.
+#   in_agent "$0" "$@"
+in_agent() {
+  in_agent_container && return 0
   local self="$1"
   shift
-  exec "${WORKBENCH_ROOT}/scripts/run" tools bash \
-    "${CONTAINER_ROOT}/silentorb-workbench/scripts/$(basename "$self")" "$@"
+  local workdir
+  workdir="$(to_container_path "$PWD")"
+  exec "${WORKBENCH_ROOT}/scripts/agent" exec ${workdir:+-w "$workdir"} \
+    bash "${CONTAINER_ROOT}/silentorb-workbench/scripts/$(basename "$self")" "$@"
 }

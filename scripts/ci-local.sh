@@ -6,6 +6,7 @@ set -euo pipefail
 
 # shellcheck source=lib/paths.sh
 source "$(dirname "$0")/lib/paths.sh"
+in_agent "$0" "$@"  # host: re-exec in the agent container
 
 LOCAL_IMAGE="${TOME_LOCAL_IMAGE:-ghcr.io/silentorb/tome:local}"
 
@@ -26,13 +27,14 @@ Site options:
   --no-upstream   Reuse the existing ${LOCAL_IMAGE}.
   --published     Use the image pinned by the site's Dockerfile, pulled from GHCR (exact CI).
 
-Runs Docker on the host, one step at a time; a failing step stops the chain.
+Runs in the agent container (docker = nested Podman), one step at a time; a failing
+step stops the chain.
 EOF
 }
 
 require_docker() {
   if ! command -v docker >/dev/null 2>&1; then
-    echo "docker not found on PATH (run ci-local.sh on the host)." >&2
+    echo "docker not found on PATH (podman-docker in the agent image)." >&2
     exit 1
   fi
 }
