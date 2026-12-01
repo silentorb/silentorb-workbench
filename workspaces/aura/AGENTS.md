@@ -35,7 +35,7 @@ scripts/run-imp-lab-windows-build.sh  # imp-lab.exe + Aura pack -> AURA_EDITOR_W
 ```
 
 - `scripts/compose`, `scripts/run` and the Windows build script build the engine base image first when it's missing (`ensure_engine_image`).
-- `AURA_EDITOR_WIN_OUT` in `docker/.env` is a host dir that `scripts/agent` mounts at `/win-out` for Windows exports (`scripts/agent recreate` after changing it). Exports to flaky `/mnt/*` mounts time out and fall back to `.win-out/`.
+- `AURA_EDITOR_WIN_OUT` in `docker/.env` is a host dir that `scripts/container` mounts at `/win-out` for Windows exports (`scripts/container recreate` after changing it). Exports to flaky `/mnt/*` mounts time out and fall back to `.win-out/`.
 - Images: `docker/aura-engine/` (engine), `docker/aura-editor-windows/`, and imp-lab's own `docker/Dockerfile`. If the engine image picks up heavy deps that imp-lab doesn't need, extract a shared base image instead of deriving imp-lab from engine.
 
 ## Plan verification
@@ -55,7 +55,7 @@ scripts/run-imp-lab-windows-build.sh  # imp-lab.exe + Aura pack -> AURA_EDITOR_W
 - aura-editor
 - Imp Lab's desktop app
 - the Aura pack (aura-editor `pack/`, aura-engine `lab-pack/` and the pack crates, `scripts/assemble-aura-pack.sh`)
-- the Windows build path (`docker/aura-editor-windows`, `scripts/*windows-build*.sh`, the `/win-out` mount in `scripts/agent`)
+- the Windows build path (`docker/aura-editor-windows`, `scripts/*windows-build*.sh`, the `/win-out` mount in `scripts/container`)
 
 The script exits non-zero and exports nothing when the pack fails to build (the aura-engine pack crates, their dlls, or the aura-editor UI library), so an exit of 0 means the exe and the pack were both written. Report the output path and confirm the build succeeded.
 

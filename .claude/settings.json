@@ -19,8 +19,8 @@
       "Bash(scripts/run-in-tome-rust-server.sh:*)",
       "Bash(scripts/assemble-aura-pack.sh:*)",
       "Bash(scripts/run-imp-lab-windows-build.sh:*)",
-      "Bash(scripts/agent status:*)",
-      "Bash(scripts/agent logs:*)"
+      "Bash(scripts/container status:*)",
+      "Bash(scripts/container logs:*)"
     ]
   }
 }

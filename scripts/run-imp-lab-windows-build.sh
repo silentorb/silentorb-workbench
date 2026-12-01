@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build Imp Lab for Windows via the on-demand editor-windows service.
 # Writes a portable imp-lab.exe plus the Aura pack to AURA_EDITOR_WIN_OUT (a host dir in
-# docker/.env, mounted by scripts/agent; see docker/.env.example), else .win-out/.
+# docker/.env, mounted by scripts/container; see docker/.env.example), else .win-out/.
 # Requires WebView2 on the Windows host (Edge).
 # Runs in the agent container; from the host it re-execs itself there.
 set -euo pipefail

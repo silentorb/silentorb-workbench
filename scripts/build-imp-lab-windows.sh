@@ -147,7 +147,7 @@ export_exe() {
 
 if ! io_ok test -d "$OUT_DIR"; then
   echo "warning: $OUT_DIR is not mounted or not reachable within ${IO_TIMEOUT_SECS}s." >&2
-  echo "warning: Set AURA_EDITOR_WIN_OUT in docker/.env, then scripts/agent recreate; will try fallback $FALLBACK_OUT after build." >&2
+  echo "warning: Set AURA_EDITOR_WIN_OUT in docker/.env, then scripts/container recreate; will try fallback $FALLBACK_OUT after build." >&2
   OUT_REACHABLE=0
 else
   OUT_REACHABLE=1

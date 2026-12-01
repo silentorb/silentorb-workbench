@@ -26,9 +26,10 @@ Inner-stack overrides go in `docker/.env` (see `docker/.env.example`).
 Host prerequisite: rootless Podman (WSL, with subuids for your user). The host runs one container, the **agent container**, and everything else is nested under it with Podman-in-Podman (no `--privileged`):
 
 ```bash
-scripts/agent up        # build the image if missing (docker/agent/) and start it
-scripts/agent           # Claude Code inside it (log in once; kept in a volume)
-scripts/agent shell     # bash inside it
+scripts/agent               # Claude Code inside it, starting it if needed (log in once; kept in a volume)
+scripts/agent --resume      # every argument goes to claude (--continue, --resume, ...)
+scripts/container up        # build the image if missing (docker/agent/) and start it
+scripts/container shell     # bash inside it
 ```
 
 Inside, siblings are at `/opt/<repo>` and the session starts in `/opt/silentorb-workbench`. Bun, git and the scripts run in place. The inner Compose stack (`docker/compose.yml`) runs on the agent's own Podman:
@@ -51,7 +52,7 @@ bash scripts/translucence-content-sync.sh
 bash scripts/run-in-tome-rust-server.sh bash scripts/check.sh
 scripts/run [-C <dir>] agent|<service> <cmd...>
 scripts/compose ps | logs <svc> | rebuild <svc>
-scripts/agent status | build | recreate | stop
+scripts/container status | logs | build | recreate | stop
 ```
 
 The VS Code tasks wrap the same scripts.

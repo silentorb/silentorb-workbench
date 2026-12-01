@@ -42,7 +42,7 @@ All are siblings of this workbench (`../<repo>` on the host, `/opt/<repo>` in th
 
 ## Running things
 
-The WSL host runs one container, the **agent container** (`scripts/agent`, rootless Podman, image `docker/agent/`). Claude Code, Bun and every workbench script run in it, with the siblings at `/opt/<repo>` (read-write) and the workbench at `/opt/silentorb-workbench`. Its own rootless Podman (Podman-in-Podman, no `--privileged`) runs everything else from `docker/compose.yml` via docker-compose v2 on its API socket. `docker` in the agent is podman (podman-docker), so sibling scripts that call `docker` / `docker compose` / `docker buildx build` run nested too. Every script works from the host as well (it re-execs into the agent container, starting it if needed).
+The WSL host runs one container, the **agent container** (managed by `scripts/container`, rootless Podman, image `docker/agent/`). Claude Code, Bun and every workbench script run in it, with the siblings at `/opt/<repo>` (read-write) and the workbench at `/opt/silentorb-workbench`. Its own rootless Podman (Podman-in-Podman, no `--privileged`) runs everything else from `docker/compose.yml` via docker-compose v2 on its API socket. `docker` in the agent is podman (podman-docker), so sibling scripts that call `docker` / `docker compose` / `docker buildx build` run nested too. Every script works from the host as well (it re-execs into the agent container, starting it if needed).
 
 `scripts/run [-C <dir>] <agent|service> <cmd...>` runs a command in the agent itself or in an inner service. It starts the service if it isn't running (it never recreates one) and maps `<dir>` (`-C` works like `git -C`) to `/opt/...`.
 
@@ -59,8 +59,8 @@ Naming a service (`scripts/run <svc>`, `scripts/compose up -d <svc>`) activates 
 
 - **Agent Bash reads must not prompt.** Reads under `~/dev` are already allowed, so a read only prompts when the command's paths can't be checked statically. Never `cd`, never put shell variables in paths (`D=/x; cat $D/f`), and don't use `$(...)` or loops in read commands. Don't use anything that runs another command (`xargs`, `find -exec`, `sh -c`, `env`, `timeout`), since those can't be checked as reads. Pipes are fine when every stage is a plain filter (`grep`, `sort`, `uniq`, `wc`, `head`). Use literal absolute paths, one plain read command per call (or the Read tool).
 - `scripts/compose ps | logs <svc> | config -q`; `scripts/compose rebuild <svc>` after changing a service's Dockerfile (or `docker/install-runtime.sh` for tome).
-- Agent container: `scripts/agent build` then `scripts/agent recreate` after changing `docker/agent/`, and `recreate` after cloning a new sibling so it gets mounted (list: `REPOS` in `scripts/agent`) or after changing `AURA_EDITOR_WIN_OUT`. Volumes (Claude login, inner images, node_modules) survive.
-- Ask before running `down`, `scripts/agent recreate`/`stop`, or recreating services: agent sessions (maybe this one) run in the agent container.
+- Agent container: `scripts/container build` then `scripts/container recreate` after changing `docker/agent/`, and `recreate` after cloning a new sibling so it gets mounted (list: `REPOS` in `scripts/container`) or after changing `AURA_EDITOR_WIN_OUT`. Volumes (Claude login, inner images, node_modules) survive.
+- Ask before running `down`, `scripts/container recreate`/`stop`, or recreating services: agent sessions (maybe this one) run in the agent container.
 - `docker/.env` (template `docker/.env.example`) holds local inner-stack overrides: sibling paths, Tome corpus env, `AURA_EDITOR_WIN_OUT`.
 
 ## Working conventions
@@ -78,7 +78,7 @@ Iterating with scoped checks is fine. **Done** means a full verify of the **veri
 
 | Repo | Full verify | Also verify / CI |
 | --- | --- | --- |
-| workbench | `scripts/compose config -q` (plus `--profile aura --profile windows`) when compose changes; `scripts/agent build` when `docker/agent/` changes | — |
+| workbench | `scripts/compose config -q` (plus `--profile aura --profile windows`) when compose changes; `scripts/container build` when `docker/agent/` changes | — |
 | `silentorb-agents` | `scripts/run -C ../silentorb-agents agent env DRY_RUN=1 bash pack/pack.sh` | CI: `.github/workflows/ci.yml` (+ release on `v*`) |
 
 "CI" means: reason about the workflows and update them when their inputs drift. Agents don't trigger Actions or push tags.
@@ -91,6 +91,6 @@ Each affected repo gets its own commit. Don't commit until the user asks. `scrip
 
 `workspace` and `plan-bump` are workbench-local (`.claude/skills/`). `plan-commit`, `plan-design` and `workbench-env` are symlinks into `../silentorb-agents/packages/…`; see each package's `AGENTS.md`.
 
-## Agent container
+## Claude sessions
 
-`scripts/agent` (or `scripts/agent claude [args...]`) starts a Claude Code session in the agent container, at `/opt/silentorb-workbench`. Its login, settings and memory live in the `silentorb-claude-home` volume (`CLAUDE_CONFIG_DIR=/home/vscode/.claude`), apart from the host's `~/.claude`. The host `~/.gitconfig` is mounted read-only. There are no push credentials, so push with `scripts/push` from the host.
+`scripts/agent [args...]` starts a Claude Code session in the agent container (starting the container if needed), passing every argument to `claude` (e.g. `--continue`, `--resume`), at `/opt/silentorb-workbench`. Its login, settings and memory live in the `silentorb-claude-home` volume (`CLAUDE_CONFIG_DIR=/home/vscode/.claude`), apart from the host's `~/.claude`. The host `~/.gitconfig` is mounted read-only. There are no push credentials, so push with `scripts/push` from the host.

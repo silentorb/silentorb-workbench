@@ -1,6 +1,6 @@
 # Inner stack: run by the agent container's own rootless Podman (Podman-in-Podman) via
 # scripts/compose (docker-compose v2 on its API socket). The WSL host runs only the agent container
-# (scripts/agent); everything here is nested under it.
+# (scripts/container); everything here is nested under it.
 #
 # Paths are agent-container paths: sibling repos are at /opt/<repo>, so ../../<repo> from
 # this file, and services mount them at the same /opt/<repo> paths, so sibling-relative
@@ -81,7 +81,7 @@ services:
     user: vscode
     working_dir: /opt/tome
     command: ["/bin/bash", "scripts/dev-start.sh"]
-    # Published in the agent's network namespace; scripts/agent forwards them to the host.
+    # Published in the agent's network namespace; scripts/container forwards them to the host.
     ports:
       - "3847:3847"
       - "5173:5173"
@@ -133,13 +133,13 @@ services:
     user: vscode
     working_dir: /opt/imp-lab
     command: sleep infinity
-    # Vite dev server for `bun run tauri dev`; scripts/agent forwards it to the host.
+    # Vite dev server for `bun run tauri dev`; scripts/container forwards it to the host.
     ports:
       - "1420:1420"
 
   # On-demand Windows MSVC cross-compile (profile `windows`; use
   # scripts/run-imp-lab-windows-build.sh). Same mounts as above plus /out, which is the
-  # agent's /win-out when scripts/agent mounted AURA_EDITOR_WIN_OUT, else .win-out/.
+  # agent's /win-out when scripts/container mounted AURA_EDITOR_WIN_OUT, else .win-out/.
   editor-windows:
     profiles: ["windows"]
     image: localhost/aura-editor-windows:local

@@ -18,7 +18,7 @@ fi
 if ! in_agent_container; then
   cdir="$(to_container_path "${dir:-$PWD}")"
   [[ -z "$dir" || -n "$cdir" ]] || { echo "-C $dir is outside $DEV_ROOT" >&2; exit 2; }
-  exec "${WORKBENCH_ROOT}/scripts/agent" exec ${cdir:+-w "$cdir"} \
+  exec "${WORKBENCH_ROOT}/scripts/container" exec ${cdir:+-w "$cdir"} \
     bash "${CONTAINER_ROOT}/silentorb-workbench/scripts/run" ${dir:+-C "$cdir"} "$@"
 fi
 [[ -n "$dir" ]] && cd "$dir"

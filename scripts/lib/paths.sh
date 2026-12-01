@@ -1,6 +1,6 @@
 # Source from other scripts: source "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
 # Sibling repos live next to this workbench on the host (../<repo>) and at
-# /opt/<repo> in the agent container (scripts/agent) and its inner services, where every
+# /opt/<repo> in the agent container (scripts/container) and its inner services, where every
 # script runs. Sibling-relative paths (../imp-rs) resolve the same everywhere.
 WORKBENCH_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 CONTAINER_ROOT=/opt
@@ -54,7 +54,7 @@ in_agent() {
   shift
   local workdir
   workdir="$(to_container_path "$PWD")"
-  exec "${WORKBENCH_ROOT}/scripts/agent" exec ${workdir:+-w "$workdir"} \
+  exec "${WORKBENCH_ROOT}/scripts/container" exec ${workdir:+-w "$workdir"} \
     bash "${CONTAINER_ROOT}/silentorb-workbench/scripts/$(basename "$self")" "$@"
 }
 

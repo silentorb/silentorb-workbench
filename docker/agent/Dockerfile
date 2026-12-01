@@ -3,7 +3,7 @@
 # Its own rootless Podman (nested, no --privileged) runs the rest of the stack: tome,
 # tome-rust-server, sidecars, CI images, and the aura toolchains (engine, imp-lab,
 # editor-windows).
-# Started by scripts/agent; see AGENTS.md § Running things.
+# Started by scripts/container; see AGENTS.md § Running things.
 FROM debian:trixie
 
 ENV DEBIAN_FRONTEND=noninteractive
