@@ -93,4 +93,4 @@ Each affected repo gets its own commit. Don't commit until the user asks. `scrip
 
 ## Agent container
 
-`scripts/agent claude` starts a Claude Code session in the agent container, at `/opt/silentorb-workbench`. Its login, settings and memory live in the `silentorb-claude-home` volume (`CLAUDE_CONFIG_DIR=/home/vscode/.claude`), apart from the host's `~/.claude`. The host `~/.gitconfig` is mounted read-only. There are no push credentials, so push with `scripts/push` from the host.
+`scripts/agent` (or `scripts/agent claude [args...]`) starts a Claude Code session in the agent container, at `/opt/silentorb-workbench`. Its login, settings and memory live in the `silentorb-claude-home` volume (`CLAUDE_CONFIG_DIR=/home/vscode/.claude`), apart from the host's `~/.claude`. The host `~/.gitconfig` is mounted read-only. There are no push credentials, so push with `scripts/push` from the host.

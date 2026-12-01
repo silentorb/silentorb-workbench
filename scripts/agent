@@ -3,6 +3,7 @@
 # Bun and all workbench scripts run inside it, and its own rootless Podman runs
 # the rest of the stack (docker/compose.yml) nested underneath. No --privileged.
 #
+#   scripts/agent                        Claude Code, interactive (same as `scripts/agent claude`)
 #   scripts/agent up                     build the image if missing, start the container
 #   scripts/agent claude [args...]       Claude Code, interactive
 #   scripts/agent shell                  interactive bash
@@ -103,7 +104,7 @@ tty_flags() {
   if [[ -t 0 && -t 1 ]]; then echo "-it"; else echo "-i"; fi
 }
 
-cmd="${1:-}"
+cmd="${1:-claude}"
 [[ $# -gt 0 ]] && shift
 case "$cmd" in
   up) up ;;
@@ -116,7 +117,7 @@ case "$cmd" in
   status) "${PODMAN[@]}" ps -a --filter "name=^${NAME}$" --format '{{.Names}}  {{.Status}}  {{.Ports}}' ;;
   logs) exec "${PODMAN[@]}" logs "$@" "$NAME" ;;
   shell) up; exec "${PODMAN[@]}" exec -it "$NAME" bash -l ;;
-  claude) up; exec "${PODMAN[@]}" exec -it "$NAME" "$cmd" "$@" ;;
+  claude) up; exec "${PODMAN[@]}" exec -it "$NAME" claude "$@" ;;
   exec)
     workdir=()
     if [[ "${1:-}" == "-w" ]]; then workdir=(-w "$2"); shift 2; fi
@@ -124,6 +125,6 @@ case "$cmd" in
     up
     exec "${PODMAN[@]}" exec "$(tty_flags)" "${workdir[@]}" "$NAME" "$@"
     ;;
-  -h | --help | "") sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; [[ -n "$cmd" ]] ;;
+  -h | --help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "unknown command: $cmd (try -h)" >&2; exit 2 ;;
 esac

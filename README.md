@@ -27,7 +27,7 @@ Host prerequisite: rootless Podman (WSL, with subuids for your user). The host r
 
 ```bash
 scripts/agent up        # build the image if missing (docker/agent/) and start it
-scripts/agent claude    # Claude Code inside it (log in once; kept in a volume)
+scripts/agent           # Claude Code inside it (log in once; kept in a volume)
 scripts/agent shell     # bash inside it
 ```
 
