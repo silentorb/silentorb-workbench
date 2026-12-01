@@ -57,7 +57,7 @@ scripts/run-imp-lab-windows-build.sh  # imp-lab.exe + Aura pack -> AURA_EDITOR_W
 - the Aura pack (aura-editor `pack/`, aura-engine `lab-pack/` and the pack crates, `scripts/assemble-aura-pack.sh`)
 - the Windows build path (`docker/aura-editor-windows`, `scripts/*windows-build*.sh`, the `/win-out` mount in `scripts/agent`)
 
-Report the output path and confirm the build succeeded.
+The script exits non-zero and exports nothing when the pack fails to build (the aura-engine pack crates, their dlls, or the aura-editor UI library), so an exit of 0 means the exe and the pack were both written. Report the output path and confirm the build succeeded.
 
 ## Cross-repo Rust agent docs
 

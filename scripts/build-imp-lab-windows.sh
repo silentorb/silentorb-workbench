@@ -185,22 +185,19 @@ if [[ ! -d "$ENGINE_DIR" ]]; then
   echo "warning: aura-engine not found at $ENGINE_DIR; skipping Aura pack dlls" >&2
 else
   echo "Building aura_imp_lab_catalogs + aura_imp_lab_playback cdylibs for $TARGET (release)..."
-  if (cd "$ENGINE_DIR" && cargo xwin build -p aura_imp_lab_catalogs -p aura_imp_lab_playback --release --target "$TARGET"); then
-    CATALOG_DLL_SRC="$ENGINE_DIR/target/${TARGET}/release/${CATALOG_DLL_NAME}"
-    PLAYBACK_DLL_SRC="$ENGINE_DIR/target/${TARGET}/release/${PLAYBACK_DLL_NAME}"
-    if [[ ! -f "$CATALOG_DLL_SRC" ]]; then
-      echo "warning: expected dll not found: $CATALOG_DLL_SRC" >&2
-      CATALOG_DLL_SRC=""
-    fi
-    if [[ ! -f "$PLAYBACK_DLL_SRC" ]]; then
-      echo "warning: expected dll not found: $PLAYBACK_DLL_SRC" >&2
-      PLAYBACK_DLL_SRC=""
-    fi
-  else
-    echo "warning: Aura Lab pack Windows build failed; skipping pack dlls" >&2
-    CATALOG_DLL_SRC=""
-    PLAYBACK_DLL_SRC=""
+  # A pack that fails to build is a failed export: never publish imp-lab.exe beside stale dlls.
+  if ! (cd "$ENGINE_DIR" && cargo xwin build -p aura_imp_lab_catalogs -p aura_imp_lab_playback --release --target "$TARGET"); then
+    echo "error: Aura Lab pack Windows build failed (aura-engine pack crates); nothing exported" >&2
+    exit 1
   fi
+  CATALOG_DLL_SRC="$ENGINE_DIR/target/${TARGET}/release/${CATALOG_DLL_NAME}"
+  PLAYBACK_DLL_SRC="$ENGINE_DIR/target/${TARGET}/release/${PLAYBACK_DLL_NAME}"
+  for dll in "$CATALOG_DLL_SRC" "$PLAYBACK_DLL_SRC"; do
+    if [[ ! -f "$dll" ]]; then
+      echo "error: expected dll not found: $dll; nothing exported" >&2
+      exit 1
+    fi
+  done
 fi
 
 EDITOR_UI_SRC=""
@@ -208,11 +205,11 @@ if [[ ! -d "$EDITOR_DIR" ]]; then
   echo "warning: aura-editor not found at $EDITOR_DIR; skipping the aura-editor UI library" >&2
 else
   echo "Building the aura-editor UI library (Bun)..."
-  if (cd "$EDITOR_DIR" && bun install && bun run build); then
-    EDITOR_UI_SRC="$EDITOR_DIR/dist/$EDITOR_UI_NAME"
-  else
-    echo "warning: aura-editor UI library build failed; skipping it" >&2
+  if ! (cd "$EDITOR_DIR" && bun install && bun run build); then
+    echo "error: aura-editor UI library build failed; nothing exported" >&2
+    exit 1
   fi
+  EDITOR_UI_SRC="$EDITOR_DIR/dist/$EDITOR_UI_NAME"
 fi
 
 EXPORT_OK=0
