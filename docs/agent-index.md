@@ -56,6 +56,7 @@ For **design data** (what nodes mean, how they relate conceptually), also read `
 | Sequencing constraint resolution | `../tome/docs/features/tome-sequencing-resolution.md` |
 | Imp sync wiring + dataStores (`tome-mir` fabric, `tome-db/sync-session` host) | `../tome/docs/features/tome-sync.md` |
 | Tome dev / release containers (GHCR) | `../tome/docs/features/container.md` |
+| MCP server for Claude Desktop (`tome-mcp`, `scripts/tome-mcp`) | `../tome/docs/features/tome-mcp.md` |
 | Test tiers and weighted gating | `../tome/docs/features/testing.md` |
 | Legacy registry: Doc / TS surfaces | `../tome/docs/features/compatibility.md` |
 

@@ -36,6 +36,7 @@ Extends the workbench root [`AGENTS.md`](../../AGENTS.md) (container, `scripts/r
   - Sites build in the tome image: by default the local image is rebuilt first (no test suite); `--no-upstream` reuses it; `--published` uses the site's `Dockerfile` pin from GHCR.
   - Aliases: `scripts/build-static-site.sh` (Marloth → `../marloth-story/dist/web/`, served by `serve-static-site.sh` on :8787) and `scripts/build-silentorb-web.sh` (→ `../silentorb-web/dist/`, served by `serve-silentorb-web.sh` on :8080).
 - Content caches: `scripts/{marloth,translucence,session}-content-sync.sh`.
+- MCP for Claude Desktop: `scripts/tome-mcp` runs the `tome-mcp` stdio server against the `tome` service (starts it if needed; stdout is protocol only). Setup: `../tome/docs/features/tome-mcp.md`.
 - Rebuild the tome image with `scripts/compose rebuild tome` after changing `../tome/docker/Dockerfile.dev` or `docker/install-runtime.sh`. Lockfile changes only need `scripts/compose restart tome`.
 - Editor corpus: by default `tome` serves Marloth. You can override `TOME_CONTENT_PATH` / `TOME_DB_PATH` / `TOME_CORPORA` (container paths, `/opt/<repo>/…`) in `docker/.env` (template: `docker/.env.example`). Multi-corpus details: `../tome/docs/features/multi-corpus.md`. User corpora: `../tome/docs/features/multi-user.md`.
 

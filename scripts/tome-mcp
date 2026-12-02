@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Tome MCP server on stdio, for MCP clients such as Claude Desktop (see docs/tome-mcp.md).
+#   scripts/tome-mcp
+# Starts the agent container and the inner `tome` service if needed (never recreates
+# them), then runs tome/packages/tome-mcp against the Tome API on :3847.
+# stdout is the MCP protocol channel: everything else here must go to stderr.
+set -euo pipefail
+# shellcheck source=lib/paths.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
+
+if ! in_agent_container; then
+  # Desktop apps launch this without a login shell; rootless Podman needs the runtime dir.
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  "${WORKBENCH_ROOT}/scripts/container" up >&2
+  cd "$WORKBENCH_ROOT"
+fi
+in_agent "$0" "$@"  # host: re-exec in the agent container
+
+compose=(docker-compose -p "$COMPOSE_PROJECT" -f "$COMPOSE_FILE")
+"${compose[@]}" up -d --no-recreate tome >&2 2>&1 \
+  || echo "[tome-mcp] could not start the tome service; tools will report the API as unreachable" >&2
+
+cd "$TOME"
+# shellcheck source=/dev/null
+{ source "${TOME}/scripts/ensure-node-modules.sh"; } >&2
+exec bun packages/tome-mcp/src/main.ts "$@"
