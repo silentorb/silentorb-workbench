@@ -2,11 +2,24 @@
 # Cross-compile Imp Lab for Windows (MSVC) and copy the portable release exe plus the
 # Aura pack (aura-editor configuration + UI library, aura-engine dlls and data)
 # to /out. Frontend is built with Bun first; assets embed via tauri-build.
+# AURA_EDITOR_WIN_LAYOUT picks the layout (see run-imp-lab-windows-build.sh):
+#   single  /out/imp-lab.exe + pack, overwritten in place (default)
+#   builds  /out/builds/<id>/ (exe + pack), /out/current.json naming it, and the
+#           imp_lab_launcher as /out/imp-lab.exe
 # Export I/O to flaky host mounts is time-bounded and falls back to the
 # workbench .win-out when /out cannot be written promptly.
 set -euo pipefail
 
 OUT_DIR=/out
+LAYOUT="${AURA_EDITOR_WIN_LAYOUT:-single}"
+case "$LAYOUT" in
+  single|builds) ;;
+  *) echo "error: unknown AURA_EDITOR_WIN_LAYOUT '$LAYOUT' (single or builds)" >&2; exit 2 ;;
+esac
+# builds layout: builds kept besides the current one (a running build is kept regardless,
+# since Windows refuses to delete it).
+KEEP_PREVIOUS_BUILDS=1
+LAUNCHER_NAME=imp-lab-launcher.exe
 FALLBACK_OUT=/opt/silentorb-workbench/.win-out
 TARGET=x86_64-pc-windows-msvc
 EXE_NAME=imp-lab.exe
@@ -97,7 +110,6 @@ export_lab_pack() {
     echo "warning: aura-editor UI library missing; the notation editor will not load until rebuilt" >&2
   fi
   echo "Wrote Aura pack under $dest_root (extensions.json + catalogs/playback dlls + aura-editor UI)"
-  export_demo_project "$dest_root" || true
   return 0
 }
 
@@ -142,7 +154,103 @@ export_exe() {
   fi
   echo "Wrote $dest_root/$EXE_NAME ($(describe_file "$dest_root/$EXE_NAME"))"
   export_lab_pack "$dest_root" || true
+  export_demo_project "$dest_root" || true
+  # Leftovers of the builds layout (a build still running there is locked; skip it).
+  if io_ok test -e "$dest_root/current.json"; then
+    timeout "$COPY_TIMEOUT_SECS" rm -rf "$dest_root/builds" "$dest_root/current.json" 2>/dev/null ||
+      echo "warning: could not remove the builds layout under $dest_root (a build still running?)" >&2
+  fi
   return 0
+}
+
+# builds layout: one folder per build, so nothing a running Imp Lab holds open is overwritten.
+export_build() {
+  local dest_root="$1"
+
+  if ! io_ok test -d "$dest_root"; then
+    echo "warning: cannot access $dest_root (I/O timeout or missing)" >&2
+    return 1
+  fi
+  if ! io_ok test -w "$dest_root"; then
+    echo "warning: $dest_root is not writable" >&2
+    return 1
+  fi
+
+  local builds="$dest_root/builds"
+  local id
+  id="$(date -u +%Y%m%d-%H%M%S)"
+  if io_ok test -e "$builds/$id"; then
+    id="$id-$RANDOM"
+  fi
+  local partial="$builds/.$id.partial"
+  if ! io_ok mkdir -p "$partial"; then
+    echo "warning: cannot create $partial" >&2
+    return 1
+  fi
+  # A half-written build is never published: write under a temporary name, then rename.
+  if ! timed_cp_file "$SRC" "$partial" "$EXE_NAME" || ! export_lab_pack "$partial"; then
+    echo "warning: failed writing build $id under $builds" >&2
+    timeout "$COPY_TIMEOUT_SECS" rm -rf "$partial" 2>/dev/null || true
+    return 1
+  fi
+  if ! io_ok mv "$partial" "$builds/$id"; then
+    echo "warning: failed publishing build $id under $builds" >&2
+    return 1
+  fi
+  if ! printf '{"version":1,"build":"%s"}\n' "$id" | io_ok tee "$dest_root/.current.json.tmp" >/dev/null ||
+    ! io_ok mv -f "$dest_root/.current.json.tmp" "$dest_root/current.json"; then
+    echo "warning: failed writing $dest_root/current.json" >&2
+    return 1
+  fi
+  echo "Wrote build $id under $builds ($(describe_file "$builds/$id/$EXE_NAME")); current.json names it"
+
+  install_launcher "$dest_root"
+  prune_builds "$builds" "$id"
+  # Leftovers of the single layout: the pack now lives inside each build.
+  timeout "$COPY_TIMEOUT_SECS" rm -rf "$dest_root/extensions.json" "$dest_root/extensions" \
+    "$dest_root/catalogs" 2>/dev/null || true
+  export_demo_project "$dest_root" || true
+  return 0
+}
+
+# The launcher as <root>/imp-lab.exe, only when it changed. It exits right after starting the
+# current build, so it is rarely locked; the first switch from the single layout needs Imp Lab
+# closed, because the old imp-lab.exe is the app itself.
+install_launcher() {
+  local dest_root="$1"
+  if io_ok cmp -s "$LAUNCHER_SRC" "$dest_root/$EXE_NAME"; then
+    return 0
+  fi
+  if timed_cp_file "$LAUNCHER_SRC" "$dest_root" "$EXE_NAME"; then
+    echo "Wrote launcher $dest_root/$EXE_NAME (starts the build current.json names)"
+  else
+    echo "warning: could not install the launcher as $dest_root/$EXE_NAME (close Imp Lab once and rebuild)" >&2
+  fi
+}
+
+# Delete old builds, keeping the current one and the newest KEEP_PREVIOUS_BUILDS before it.
+# Build ids sort by time. A build that is still running can't be deleted on Windows; skip it.
+prune_builds() {
+  local builds="$1" current="$2" name kept=0
+  local -a names=()
+  mapfile -t names < <(io_ok ls -1A "$builds" 2>/dev/null | sort -r)
+  for name in "${names[@]}"; do
+    [[ -n "$name" && "$name" != "$current" ]] || continue
+    if [[ "$name" != .* && "$name" < "$current" && "$kept" -lt "$KEEP_PREVIOUS_BUILDS" ]]; then
+      kept=$((kept + 1))
+      continue
+    fi
+    timeout "$COPY_TIMEOUT_SECS" rm -rf "${builds:?}/$name" 2>/dev/null ||
+      echo "note: kept $builds/$name (in use)" >&2
+  done
+}
+
+export_out() {
+  if [[ "$LAYOUT" == builds ]]; then
+    export_build "$1"
+  else
+    export_exe "$1"
+  fi
 }
 
 if ! io_ok test -d "$OUT_DIR"; then
@@ -200,6 +308,17 @@ else
   done
 fi
 
+LAUNCHER_SRC=""
+if [[ "$LAYOUT" == builds ]]; then
+  echo "Building imp_lab_launcher for $TARGET (release)..."
+  cargo xwin build -p imp_lab_launcher --release --target "$TARGET"
+  LAUNCHER_SRC="$LAB_DIR/target/${TARGET}/release/${LAUNCHER_NAME}"
+  if [[ ! -f "$LAUNCHER_SRC" ]]; then
+    echo "error: expected launcher not found: $LAUNCHER_SRC; nothing exported" >&2
+    exit 1
+  fi
+fi
+
 EDITOR_UI_SRC=""
 if [[ ! -d "$EDITOR_DIR" ]]; then
   echo "warning: aura-editor not found at $EDITOR_DIR; skipping the aura-editor UI library" >&2
@@ -214,7 +333,7 @@ fi
 
 EXPORT_OK=0
 if [[ "$OUT_REACHABLE" -eq 1 ]]; then
-  if export_exe "$OUT_DIR"; then
+  if export_out "$OUT_DIR"; then
     EXPORT_OK=1
   else
     echo "warning: primary export to $OUT_DIR failed; trying fallback $FALLBACK_OUT" >&2
@@ -223,7 +342,7 @@ fi
 
 if [[ "$EXPORT_OK" -eq 0 ]]; then
   mkdir -p "$FALLBACK_OUT"
-  if export_exe "$FALLBACK_OUT"; then
+  if export_out "$FALLBACK_OUT"; then
     EXPORT_OK=1
     echo "warning: exported to fallback $FALLBACK_OUT because $OUT_DIR was unreachable or flaky." >&2
     echo "warning: fix AURA_EDITOR_WIN_OUT (or close handles locking that path) and re-run to publish there." >&2

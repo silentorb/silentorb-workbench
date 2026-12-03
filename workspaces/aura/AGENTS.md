@@ -32,10 +32,12 @@ scripts/compose rebuild <svc>       # after Dockerfile changes (build + recreate
 scripts/assemble-aura-pack.sh       # Aura pack -> .aura-pack/ (runs in imp-lab)
 scripts/run -C ../imp-lab/apps/tauri imp-lab env IMP_LAB_EXTENSIONS=/opt/silentorb-workbench/.aura-pack/extensions.json bun run tauri dev
 scripts/run-imp-lab-windows-build.sh  # imp-lab.exe + Aura pack -> AURA_EDITOR_WIN_OUT
+scripts/run-imp-lab-windows-build.sh --layout builds  # hot-swap layout (below)
 ```
 
 - `scripts/compose`, `scripts/run` and the Windows build script build the engine base image first when it's missing (`ensure_engine_image`).
 - `AURA_EDITOR_WIN_OUT` in `docker/.env` is a host dir that `scripts/container` mounts at `/win-out` for Windows exports (`scripts/container recreate` after changing it). Exports to flaky `/mnt/*` mounts time out and fall back to `.win-out/`.
+- Windows export layout: `AURA_EDITOR_WIN_LAYOUT` in `docker/.env`, or `--layout`. `single` (default) overwrites `imp-lab.exe` and the pack in place, which fails while Imp Lab runs there (Windows locks them). `builds` writes each build to `builds/<id>/`, points `current.json` at it and installs a launcher as `imp-lab.exe`; a running Imp Lab switches itself to the new build when idle, keeping open tabs and unsaved changes (imp-lab `docs/features/build-handoff.md`). Switching layouts needs Imp Lab closed once.
 - Images: `docker/aura-engine/` (engine), `docker/aura-editor-windows/`, and imp-lab's own `docker/Dockerfile`. If the engine image picks up heavy deps that imp-lab doesn't need, extract a shared base image instead of deriving imp-lab from engine.
 
 ## Plan verification
@@ -57,7 +59,7 @@ scripts/run-imp-lab-windows-build.sh  # imp-lab.exe + Aura pack -> AURA_EDITOR_W
 - the Aura pack (aura-editor `pack/`, aura-engine `lab-pack/` and the pack crates, `scripts/assemble-aura-pack.sh`)
 - the Windows build path (`docker/aura-editor-windows`, `scripts/*windows-build*.sh`, the `/win-out` mount in `scripts/container`)
 
-The script exits non-zero and exports nothing when the pack fails to build (the aura-engine pack crates, their dlls, or the aura-editor UI library), so an exit of 0 means the exe and the pack were both written. Report the output path and confirm the build succeeded.
+The script exits non-zero and exports nothing when the pack fails to build (the aura-engine pack crates, their dlls, or the aura-editor UI library), so an exit of 0 means the exe and the pack were both written. Report the output path (in the `builds` layout, the build id `current.json` names) and confirm the build succeeded. A change to the build channel (imp-lab `imp_lab_launcher`, `builds.rs`, the handoff) runs the gate in both layouts.
 
 ## Cross-repo Rust agent docs
 
