@@ -23,7 +23,7 @@ Inner-stack overrides go in `docker/.env` (see `docker/.env.example`).
 
 ## Usage
 
-Host prerequisite: rootless Podman (WSL, with subuids for your user). The host runs one container, the **agent container**, and everything else is nested under it with Podman-in-Podman (no `--privileged`):
+Host prerequisite: rootless Podman (WSL, with subuids for your user). The host runs the **agent container**, and everything else is nested under it, apart from the local Tome server (below), with Podman-in-Podman (no `--privileged`):
 
 ```bash
 scripts/agent               # Claude Code inside it, starting it if needed (log in once; kept in a volume)
@@ -34,11 +34,25 @@ scripts/container shell     # bash inside it
 
 Inside, siblings are at `/opt/<repo>` and the session starts in `/opt/silentorb-workbench`. Bun, git and the scripts run in place. The inner Compose stack (`docker/compose.yml`) runs on the agent's own Podman:
 
-- **tome**: the editor at http://127.0.0.1:5173 and the API at http://127.0.0.1:3847. `scripts/compose up -d tome` starts it. `bash scripts/tome.sh [-d]` starts it with Marloth + Translucence + Silent Orb.
+- **tome**: the agents' Tome dev server (editor :5173, API :3847) on the live source, reachable only inside the agent container. `scripts/compose up -d tome` starts it.
 - **tome-rust-server**: the Rust port, started on demand
 - **engine**, **imp-lab**, **editor-windows**: Aura toolchains (Rust + ALSA, Imp Lab on :1420, Windows cross-compile), started on demand
 
-Every script also works from the host, where it re-execs inside the agent container:
+### Local Tome server
+
+The local Tome server, for your own hands-on use, runs in a second host container (`silentorb-tome`) beside the agent container, so agent work and agent container restarts don't disturb it:
+
+```bash
+scripts/tome                # start it: Marloth + Translucence + Silent Orb at http://127.0.0.1:5173 (API :3847)
+scripts/tome status         # build being served, newest published build, pending restarts
+scripts/tome logs -f        # server logs
+scripts/tome stop | restart
+scripts/tome publish        # publish a build from the current tome / imp-ts / imp-graph-view working trees
+```
+
+It runs published builds (`.tome-local/`), never the live source. Agents publish one when a plan that changed tome, imp-ts or imp-graph-view finishes, after a smoke test, and the running server switches to it by itself (a few seconds of downtime, then the editor reloads). Corpus files are shared live with everything else.
+
+Every other script also works from the host, where it re-execs inside the agent container:
 
 ```bash
 bash scripts/run-in-tome.sh run test        # full Tome suite (typecheck + tests)

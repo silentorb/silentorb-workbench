@@ -27,7 +27,8 @@ Extends the workbench root [`AGENTS.md`](../../AGENTS.md) (container, `scripts/r
 | Where | Role | How |
 | --- | --- | --- |
 | agent container | Bun scripts in place | `scripts/run agent <cmd>` |
-| `tome` (inner) | Editor (:5173) + API (:3847) dev servers. Image is `../tome/docker/Dockerfile.dev`; `bun install` runs into the shared `silentorb-tome-node-modules` volume at start | `scripts/compose up -d tome`, `scripts/tome.sh` (multi-corpus) |
+| `tome` (inner) | Agents' editor (:5173) + API (:3847) dev servers on the live source, reachable only inside the agent container. Image is `../tome/docker/Dockerfile.dev`; `bun install` runs into the shared `silentorb-tome-node-modules` volume at start | `scripts/compose up -d tome`; multi-corpus via `TOME_CORPORA` |
+| `silentorb-tome` (host) | The user's **local** Tome server for their own hands-on use (Marloth + Translucence + Silent Orb, host :5173 / :3847), run from published builds. Agents don't start, stop or restart it | user: `scripts/tome [status\|logs\|restart]`; agents: `scripts/tome-publish` |
 | `tome-rust-server` (inner) | Rust toolchain (profile `rust`) | `scripts/run-in-tome-rust-server.sh <cmd>` |
 
 - Tome commands go through `scripts/run-in-tome.sh <bun args>`, never `bun` at the workbench root. Other repos have their own runners: `scripts/run-in-{imp-cypher,imp-graph-view,tome-neo4j,tome-postgres}.sh`.
@@ -36,7 +37,8 @@ Extends the workbench root [`AGENTS.md`](../../AGENTS.md) (container, `scripts/r
   - Sites build in the tome image: by default the local image is rebuilt first (no test suite); `--no-upstream` reuses it; `--published` uses the site's `Dockerfile` pin from GHCR.
   - Aliases: `scripts/build-static-site.sh` (Marloth → `../marloth-story/dist/web/`, served by `serve-static-site.sh` on :8787) and `scripts/build-silentorb-web.sh` (→ `../silentorb-web/dist/`, served by `serve-silentorb-web.sh` on :8080).
 - Content caches: `scripts/{marloth,translucence,session}-content-sync.sh`.
-- MCP for Claude Desktop: `scripts/tome-mcp` runs the `tome-mcp` stdio server against the `tome` service (starts it if needed; stdout is protocol only). Setup: `../tome/docs/features/tome-mcp.md`.
+- **Local vs dev Tome.** The local server never runs the live source. `scripts/tome-publish` copies the tome, imp-ts and imp-graph-view working trees into `.tome-local/builds/<id>/`, installs deps with `../tome/docker/bake-deps.sh` in the `Dockerfile.base` runtime image, and smoke-tests the API against Marloth (`/api/health` ready, `/api/extensions` 200, no extension load failures). Only then does it move `.tome-local/current.json`, and the local container's supervisor (`docker/tome-local/supervise.sh`) switches to the build, falling back to the last good one if the build isn't healthy. `scripts/tome-publish --check <build-dir>` smoke-tests a build without publishing it. Corpus files are live in both stacks.
+- MCP for Claude Desktop: `scripts/tome-mcp` runs the `tome-mcp` stdio server (stdout is protocol only). From the host it uses the local server, starting it if needed; in the agent container it uses the `tome` dev service. Setup: `../tome/docs/features/tome-mcp.md`.
 - Rebuild the tome image with `scripts/compose rebuild tome` after changing `../tome/docker/Dockerfile.dev` or `docker/install-runtime.sh`. Lockfile changes only need `scripts/compose restart tome`.
 - Editor corpus: by default `tome` serves Marloth. You can override `TOME_CONTENT_PATH` / `TOME_DB_PATH` / `TOME_CORPORA` (container paths, `/opt/<repo>/…`) in `docker/.env` (template: `docker/.env.example`). Multi-corpus details: `../tome/docs/features/multi-corpus.md`. User corpora: `../tome/docs/features/multi-user.md`.
 
@@ -78,4 +80,6 @@ Extends the workbench root [`AGENTS.md`](../../AGENTS.md) (container, `scripts/r
 | `marloth-story` | `scripts/ci-local.sh marloth-story --no-upstream` after `scripts/ci-local.sh tome` | CI: `.github/workflows/deploy-static-site.yml` (tome's reusable workflow) |
 | `silentorb-web` | `scripts/ci-local.sh silentorb-web --no-upstream` after `scripts/ci-local.sh tome` | CI: `.github/workflows/deploy-static-site.yml` (tome's reusable workflow) |
 | `translucence` | `scripts/run -C ../translucence agent bun run validate:workspace` | its workflows, if any |
+
+**Local Tome publish gate:** run `scripts/tome-publish` after full verification and before asking to commit whenever a change touches `../tome`, `../imp-ts` or `../imp-graph-view`, so the user's local server picks up the finished work. For a corpus data migration, publish right after verifying it, since the local server already sees the migrated files. Report the build id. A failed smoke test is a failed gate: fix it, don't skip it. If the published build needs a new runtime image, tell the user to run `scripts/tome restart`.
 | `silentorb-agents` | see the root `AGENTS.md` | — |

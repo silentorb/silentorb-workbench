@@ -52,6 +52,8 @@ scripts/run-imp-lab-windows-build.sh --layout builds  # hot-swap layout (below)
 | `imp-rs`, `imp-spec`, `imp-ts` | see the imp workspace and each repo's `AGENTS.md` |
 | `mir` | none (docs) |
 
+**Local Tome publish gate:** a change to `../imp-ts` or `../imp-graph-view` also runs `scripts/tome-publish` before asking to commit (tome workspace doc), since the local Tome server builds on both.
+
 **Windows editor build gate:** run `scripts/run-imp-lab-windows-build.sh` after full verification and before asking to commit when a change touches any of these:
 
 - aura-editor

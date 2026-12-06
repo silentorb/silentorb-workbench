@@ -36,3 +36,5 @@ Functional Imp changes update **spec and implementations together** (`imp-spec` 
 | `imp-rs` | `scripts/run -C ../imp-rs engine cargo test` and `cargo clippy -- -D warnings` (see its `AGENTS.md`) | tome-rust-server (`scripts/run-in-tome-rust-server.sh bash scripts/check.sh`), aura-engine (`scripts/run -C ../aura-engine engine cargo test`) |
 | `imp-cypher` | `scripts/run-in-imp-cypher.sh run test` | — |
 | `imp-graph-view` | `scripts/run-in-imp-graph-view.sh run test` | aura-editor / imp-lab when its API changes |
+
+**Local Tome publish gate:** a change to `../imp-ts` or `../imp-graph-view` also runs `scripts/tome-publish` before asking to commit (tome workspace doc), since the local Tome server builds on both.

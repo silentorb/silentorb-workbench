@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+# Publish a build for the local Tome server (scripts/tome).
+#
+# Copies the working trees of tome, imp-ts and imp-graph-view into
+# .tome-local/builds/<id>/, installs their dependencies with tome's release installer
+# (docker/bake-deps.sh) in the local runtime image, smoke-tests the API against
+# Marloth, then points .tome-local/current.json at the build. A running local
+# server switches to it by itself. A build that fails any step is never published.
+#   scripts/tome-publish
+#   scripts/tome-publish --check <build-dir>   smoke-test a build folder; publishes nothing
+# Runs in the agent container (re-execs there from the host).
+set -euo pipefail
+# shellcheck source=lib/paths.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
+in_agent "$0" "$@"  # host: re-exec in the agent container
+# shellcheck source=lib/tome-local.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/tome-local.sh"
+
+# Smoke test: the API must come up against Marloth and load every extension.
+#   smoke_test <build-dir>   (holds tome/, imp-ts/, imp-graph-view/)
+smoke_test() {
+  local build="$1" root=/builds/smoke
+  echo "tome-publish: smoke test (API against Marloth)" >&2
+  # Own network namespace (inner containers default to the agent's): port 3847 must be ours.
+  podman run --rm --network none --userns=keep-id -e HOME=/tmp \
+    -v "${build}:${root}" -v "${MARLOTH}:/corpora/marloth-story:ro" \
+    -e TOME_CONTENT_PATH=/corpora/marloth-story/content -e TOME_DB_PATH=/tmp/smoke.sqlite \
+    -w "${root}/tome" "$TOME_RUNTIME_IMAGE" bash -c '
+      bun packages/tome-server/src/main.ts >/tmp/server.log 2>&1 &
+      for _ in $(seq 1 180); do
+        if curl -fsS -m 5 http://127.0.0.1:3847/api/health 2>/dev/null | grep -q "\"ready\":true"; then
+          code="$(curl -s -m 30 -o /dev/null -w "%{http_code}" http://127.0.0.1:3847/api/extensions)"
+          if [[ "$code" == 200 ]] && ! grep -q "Failed to load extension" /tmp/server.log; then
+            echo "smoke: ok"; exit 0
+          fi
+          echo "smoke: /api/extensions returned ${code}"; cat /tmp/server.log; exit 1
+        fi
+        sleep 1
+      done
+      echo "smoke: API not ready after 180s"; cat /tmp/server.log; exit 1' >&2
+}
+
+case "${1:-}" in
+  -h | --help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  --check)
+    [[ -d "${2:-}/tome" ]] || { echo "usage: $(basename "$0") --check <build-dir>" >&2; exit 2; }
+    smoke_test "$(cd "$2" && pwd)"
+    exit
+    ;;
+  "") ;;
+  *) echo "unknown argument: $1 (try -h)" >&2; exit 2 ;;
+esac
+
+SOURCES=(tome imp-ts imp-graph-view)
+for repo in "${SOURCES[@]}" marloth-story; do
+  [[ -d "${DEV_ROOT}/${repo}/.git" || -f "${DEV_ROOT}/${repo}/.git" ]] \
+    || { echo "tome-publish: ${DEV_ROOT}/${repo} is not a git checkout" >&2; exit 1; }
+done
+
+BUILDS="${TOME_LOCAL_DIR}/builds"
+mkdir -p "$BUILDS"
+
+# 1. Runtime image (nested Podman), rebuilt when its inputs change.
+fingerprint="$(tome_runtime_fingerprint "$TOME")"
+tome_ensure_runtime_image "$TOME" "$fingerprint"
+
+# 2. Stage the working trees (tracked + untracked, not ignored).
+tome_sha="$(git -C "$TOME" rev-parse --short HEAD)"
+id="$(date -u +%Y%m%d-%H%M%S)-${tome_sha}"
+stage="${BUILDS}/${id}.partial"
+cleanup() { [[ -n "${stage:-}" && -d "$stage" ]] && rm -rf "$stage"; }
+trap cleanup EXIT
+
+echo "tome-publish: staging ${id}" >&2
+for repo in "${SOURCES[@]}"; do
+  mkdir -p "${stage}/${repo}"
+  # ls-files lists deleted-but-tracked paths too; keep only ones that exist.
+  git -C "${DEV_ROOT}/${repo}" ls-files -z -co --exclude-standard \
+    | (cd "${DEV_ROOT}/${repo}" && while IFS= read -r -d '' f; do
+        [[ -e "$f" || -L "$f" ]] && printf '%s\0' "$f"; done) \
+    | tar -C "${DEV_ROOT}/${repo}" --null -T - -cf - \
+    | tar -C "${stage}/${repo}" -xf -
+done
+
+mounts=()
+for repo in "${SOURCES[@]}"; do
+  mounts+=(-v "${stage}/${repo}:${CONTAINER_ROOT}/${repo}")
+done
+run_in_runtime=(podman run --rm --userns=keep-id -e HOME=/tmp
+  -v tome-publish-bun-cache:/bun-cache -e BUN_INSTALL_CACHE_DIR=/bun-cache
+  "${mounts[@]}" -w "${CONTAINER_ROOT}/tome" "$TOME_RUNTIME_IMAGE")
+
+# 3. Install dependencies.
+echo "tome-publish: installing dependencies" >&2
+"${run_in_runtime[@]}" bash "${CONTAINER_ROOT}/tome/docker/bake-deps.sh" >&2
+
+# bake-deps links imp-ts / imp-graph-view node_modules with absolute /opt/<repo> paths.
+# Make every link into the build relative, so the build runs from wherever it's mounted.
+while IFS= read -r -d '' link; do
+  target="$(readlink "$link")"
+  for repo in "${SOURCES[@]}"; do
+    case "$target" in
+      "${CONTAINER_ROOT}/${repo}" | "${CONTAINER_ROOT}/${repo}/"*)
+        ln -sfnr "${stage}/${repo}${target#"${CONTAINER_ROOT}/${repo}"}" "$link"
+        ;;
+    esac
+  done
+done < <(find "$stage" -type l -lname '/*' -print0)
+if leftover="$(find "$stage" -type l -lname '/*' -print -quit)" && [[ -n "$leftover" ]]; then
+  echo "tome-publish: absolute symlink left in the build: ${leftover} -> $(readlink "$leftover")" >&2
+  exit 1
+fi
+
+# 4. Smoke test.
+if ! smoke_test "$stage"; then
+  echo "tome-publish: smoke test failed; nothing published" >&2
+  exit 1
+fi
+
+# 5. Publish.
+final="${BUILDS}/${id}"
+mv "$stage" "$final"
+stage=""
+sources_json=""
+for repo in "${SOURCES[@]}"; do
+  sha="$(git -C "${DEV_ROOT}/${repo}" rev-parse HEAD)"
+  dirty=false
+  [[ -n "$(git -C "${DEV_ROOT}/${repo}" status --porcelain)" ]] && dirty=true
+  sources_json+="${sources_json:+, }\"${repo}\": {\"sha\": \"${sha}\", \"dirty\": ${dirty}}"
+done
+tmp="${TOME_LOCAL_DIR}/.current.json.tmp"
+cat >"$tmp" <<EOF
+{
+  "build": "${id}",
+  "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "runtimeFingerprint": "${fingerprint}",
+  "sources": {${sources_json}}
+}
+EOF
+mv -f "$tmp" "${TOME_LOCAL_DIR}/current.json"
+
+# 6. Prune: keep the new build, the newest previous one, and the running one.
+running="$(tome_json_field "${TOME_LOCAL_DIR}/running.json" build)"
+previous=""
+while IFS= read -r dir; do
+  name="$(basename "$dir")"
+  [[ "$name" == "$id" ]] && continue
+  if [[ "$name" == *.partial ]]; then rm -rf "$dir"; continue; fi
+  if [[ -z "$previous" ]]; then previous="$name"; continue; fi
+  [[ "$name" == "$running" ]] && continue
+  rm -rf "$dir"
+done < <(find "$BUILDS" -mindepth 1 -maxdepth 1 -type d | sort -r)
+
+echo "tome-publish: published ${id}"
+if [[ -n "$running" && "$running" != "$id" ]]; then
+  echo "tome-publish: a running local server switches to it by itself (was ${running})"
+fi

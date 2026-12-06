@@ -31,3 +31,6 @@ htmlcov/
 # Aura: Imp Lab Windows build fallback output and the assembled local pack
 .win-out/
 .aura-pack/
+
+# Tome: local server builds (scripts/tome-publish)
+.tome-local/

@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# The local Tome server, for hands-on use: Marloth + Translucence + Silent Orb (read/write)
+# at http://127.0.0.1:5173 (API :3847). Runs on the WSL host's Podman as its own container,
+# beside the agent container (not inside it), from a published build that agents can't
+# disturb while they work. Each new build (scripts/tome-publish, run when a plan finishes)
+# is picked up by the running server itself.
+#
+#   scripts/tome [up]        start the server if needed (detached) and print the URLs
+#   scripts/tome status      running build, newest published build, pending restarts
+#   scripts/tome logs [-f]   server logs
+#   scripts/tome stop | restart
+#   scripts/tome publish     publish a build from the current working trees (in the agent)
+#
+# Agents don't use this: their dev servers are the inner Compose `tome` service.
+set -euo pipefail
+# shellcheck source=lib/paths.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
+
+if in_agent_container; then
+  echo "scripts/tome runs on the WSL host (it's the local server)." >&2
+  echo "Agents: use the dev service (scripts/compose up -d tome, scripts/run-in-tome.sh)." >&2
+  exit 1
+fi
+
+# cgroupfs: as in scripts/container (no systemd user session in some shells).
+PODMAN=(podman --cgroup-manager=cgroupfs)
+# Desktop apps (Claude Desktop via scripts/tome-mcp) start without a login shell.
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+# shellcheck source=lib/tome-local.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/tome-local.sh"
+
+NAME="${TOME_LOCAL_CONTAINER:-silentorb-tome}"
+PORTS=(5173 3847)
+CORPORA=(marloth:marloth-story translucence:translucence silentorb-web:silentorb-web)
+
+exists() { "${PODMAN[@]}" container exists "$NAME" 2>/dev/null; }
+running() { [[ "$("${PODMAN[@]}" container inspect -f '{{.State.Running}}' "$NAME" 2>/dev/null)" == true ]]; }
+current_build() { tome_json_field "${TOME_LOCAL_DIR}/current.json" build; }
+
+# Fingerprint the container's runtime image was built with, and the one the newest build needs.
+container_fingerprint() {
+  "${PODMAN[@]}" container inspect -f "{{index .Config.Labels \"${TOME_RUNTIME_LABEL}\"}}" "$NAME" 2>/dev/null || true
+}
+wanted_fingerprint() { tome_json_field "${TOME_LOCAL_DIR}/current.json" runtimeFingerprint; }
+
+require_build() {
+  local build
+  build="$(current_build)"
+  if [[ -z "$build" || ! -d "${TOME_LOCAL_DIR}/builds/${build}/tome" ]]; then
+    echo "No Tome build has been published yet. Publish one with: scripts/tome publish" >&2
+    exit 1
+  fi
+}
+
+check_ports() {
+  local port
+  for port in "${PORTS[@]}"; do
+    if ss -Hltn "sport = :${port}" 2>/dev/null | grep -q .; then
+      echo "Port ${port} is already in use on the host." >&2
+      echo "If the agent container still forwards it (set up before the local server existed)," >&2
+      echo "run scripts/container recreate once (ends running agent sessions)." >&2
+      exit 1
+    fi
+  done
+}
+
+create() {
+  require_build
+  local build fingerprint
+  build="$(current_build)"
+  fingerprint="$(wanted_fingerprint)"
+  # Build the runtime image from the published build's own tome tree, so it matches the build.
+  tome_ensure_runtime_image "${TOME_LOCAL_DIR}/builds/${build}/tome" "$fingerprint"
+  check_ports
+
+  local corpora="" entry id repo
+  local args=(
+    -d --name "$NAME" --hostname "$NAME"
+    --userns=keep-id
+    --label "${TOME_RUNTIME_LABEL}=${fingerprint}"
+    -v "${TOME_LOCAL_DIR}:/builds"
+    -v "${WORKBENCH_ROOT}/docker/tome-local/supervise.sh:/usr/local/bin/tome-supervise:ro"
+    -v silentorb-tome-data:/data
+    -e TOME_DB_PATH=/data/tome-session.sqlite
+    -e TOME_EDITOR_DEV_HOST=0.0.0.0
+    -e HOME=/tmp
+  )
+  for entry in "${CORPORA[@]}"; do
+    id="${entry%%:*}"
+    repo="${entry#*:}"
+    if [[ ! -d "${DEV_ROOT}/${repo}/content" ]]; then
+      echo "not found: ${DEV_ROOT}/${repo}/content (skipping the ${id} corpus)" >&2
+      continue
+    fi
+    args+=(-v "${DEV_ROOT}/${repo}:/corpora/${repo}")
+    corpora+="${corpora:+,}${id}=/corpora/${repo}/content"
+  done
+  [[ -n "$corpora" ]] || { echo "No corpora found next to the workbench." >&2; exit 1; }
+  args+=(-e "TOME_CORPORA=${corpora}")
+  local port
+  for port in "${PORTS[@]}"; do
+    args+=(-p "127.0.0.1:${port}:${port}")
+  done
+  "${PODMAN[@]}" run "${args[@]}" "$TOME_RUNTIME_IMAGE" tome-supervise >/dev/null
+}
+
+up() {
+  if running; then
+    :
+  elif exists && [[ "$(container_fingerprint)" == "$(wanted_fingerprint)" ]]; then
+    "${PODMAN[@]}" start "$NAME" >/dev/null
+  else
+    exists && "${PODMAN[@]}" rm -f "$NAME" >/dev/null
+    create
+  fi
+  echo "Tome (Marloth + Translucence + Silent Orb) → http://127.0.0.1:5173  (API :3847)" >&2
+  echo "Build $(current_build). The first start after a new build takes a moment; scripts/tome logs -f to watch." >&2
+  runtime_notice
+}
+
+runtime_notice() {
+  local want have
+  want="$(wanted_fingerprint)"
+  have="$(container_fingerprint)"
+  if exists && [[ -n "$want" && "$have" != "$want" ]]; then
+    echo "The newest build needs an updated runtime: scripts/tome restart to apply it." >&2
+  fi
+}
+
+status() {
+  local state="not created"
+  exists && state="$("${PODMAN[@]}" container inspect -f '{{.State.Status}}' "$NAME")"
+  echo "container: ${NAME} (${state})"
+  echo "published: $(current_build)"
+  local serving failed
+  serving="$(tome_json_field "${TOME_LOCAL_DIR}/running.json" build)"
+  failed="$(tome_json_field "${TOME_LOCAL_DIR}/running.json" failed)"
+  running && echo "serving:   ${serving:-(starting)}"
+  [[ -n "$failed" ]] && echo "failed:    ${failed} (did not become healthy; see scripts/tome logs)"
+  runtime_notice
+  return 0
+}
+
+cmd="${1:-up}"
+[[ $# -gt 0 ]] && shift
+case "$cmd" in
+  up) up ;;
+  status) status ;;
+  logs) exec "${PODMAN[@]}" logs "$@" "$NAME" ;;
+  stop) exists && "${PODMAN[@]}" stop "$NAME" >/dev/null; true ;;
+  restart)
+    exists && "${PODMAN[@]}" rm -f "$NAME" >/dev/null
+    up
+    ;;
+  publish) exec "${WORKBENCH_ROOT}/scripts/tome-publish" "$@" ;;
+  -h | --help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) echo "unknown command: $cmd (try -h)" >&2; exit 2 ;;
+esac

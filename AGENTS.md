@@ -42,20 +42,22 @@ All are siblings of this workbench (`../<repo>` on the host, `/opt/<repo>` in th
 
 ## Running things
 
-The WSL host runs one container, the **agent container** (managed by `scripts/container`, rootless Podman, image `docker/agent/`). Claude Code, Bun and every workbench script run in it, with the siblings at `/opt/<repo>` (read-write) and the workbench at `/opt/silentorb-workbench`. Its own rootless Podman (Podman-in-Podman, no `--privileged`) runs everything else from `docker/compose.yml` via docker-compose v2 on its API socket. `docker` in the agent is podman (podman-docker), so sibling scripts that call `docker` / `docker compose` / `docker buildx build` run nested too. Every script works from the host as well (it re-execs into the agent container, starting it if needed).
+The WSL host runs the **agent container** (managed by `scripts/container`, rootless Podman, image `docker/agent/`). Claude Code, Bun and every workbench script run in it, with the siblings at `/opt/<repo>` (read-write) and the workbench at `/opt/silentorb-workbench`. Its own rootless Podman (Podman-in-Podman, no `--privileged`) runs everything else from `docker/compose.yml` via docker-compose v2 on its API socket. `docker` in the agent is podman (podman-docker), so sibling scripts that call `docker` / `docker compose` / `docker buildx build` run nested too. Every script works from the host as well (it re-execs into the agent container, starting it if needed).
+
+The one exception is the **local Tome server** (`scripts/tome`, host-only), for the user's own hands-on use (such as writing). It's a second host container, `silentorb-tome`, beside the agent container rather than inside it, so agent work and agent container restarts don't touch it. It serves Marloth, Translucence and Silent Orb on the host's `127.0.0.1:5173` (API :3847) from a published build in `.tome-local/`, and it switches to each new build by itself. Agents publish builds with `scripts/tome-publish` (tome workspace: local Tome publish gate) and never run or stop that container.
 
 `scripts/run [-C <dir>] <agent|service> <cmd...>` runs a command in the agent itself or in an inner service. It starts the service if it isn't running (it never recreates one) and maps `<dir>` (`-C` works like `git -C`) to `/opt/...`.
 
 | Where | Role | Profile |
 | --- | --- | --- |
 | agent container | Claude Code, Bun 1.3.13, git, Podman; runs every Bun script in place | — |
-| `tome` (inner) | Tome editor (:5173) + API (:3847) dev servers | default |
+| `tome` (inner) | Agents' Tome editor (:5173) + API (:3847) dev servers on the live source; reachable only inside the agent container | default |
 | `tome-rust-server` (inner) | Rust toolchain for tome-rust-server (:3848) | `rust` |
 | `engine` (inner) | Rust + ALSA: aura-engine, imp-rs. Base image of `imp-lab` / `editor-windows` | `aura` |
 | `imp-lab` (inner) | Bun + WebKitGTK: Imp Lab (:1420), aura-editor, Aura pack assembly | `aura` |
 | `editor-windows` (inner) | On-demand MSVC cross-compile of Imp Lab | `windows` |
 
-Naming a service (`scripts/run <svc>`, `scripts/compose up -d <svc>`) activates its profile. Ports 3847, 3848, 5173, 8080, 8787 and 1420 go from the inner services through the agent container to the host's `127.0.0.1`. Inner containers default to `userns=keep-id`, so their uid 1000 is you and files they write to the repos stay yours. Workspace docs list the runners for their repos.
+Naming a service (`scripts/run <svc>`, `scripts/compose up -d <svc>`) activates its profile. Ports 3848, 8080, 8787 and 1420 go from the inner services through the agent container to the host's `127.0.0.1`. Inner containers default to `userns=keep-id`, so their uid 1000 is you and files they write to the repos stay yours. Workspace docs list the runners for their repos.
 
 - **Agent Bash reads must not prompt.** Reads under `~/dev` are already allowed, so a read only prompts when the command's paths can't be checked statically. Never `cd`, never put shell variables in paths (`D=/x; cat $D/f`), and don't use `$(...)` or loops in read commands. Don't use anything that runs another command (`xargs`, `find -exec`, `sh -c`, `env`, `timeout`), since those can't be checked as reads. Pipes are fine when every stage is a plain filter (`grep`, `sort`, `uniq`, `wc`, `head`). Use literal absolute paths, one plain read command per call (or the Read tool).
 - `scripts/compose ps | logs <svc> | config -q`; `scripts/compose rebuild <svc>` after changing a service's Dockerfile (or `docker/install-runtime.sh` for tome).
@@ -78,7 +80,7 @@ Iterating with scoped checks is fine. **Done** means a full verify of the **veri
 
 | Repo | Full verify | Also verify / CI |
 | --- | --- | --- |
-| workbench | `scripts/compose config -q` (plus `--profile aura --profile windows`) when compose changes; `scripts/container build` when `docker/agent/` changes | — |
+| workbench | `scripts/compose config -q` (plus `--profile aura --profile windows`) when compose changes; `scripts/container build` when `docker/agent/` changes; `scripts/tome-publish` when it, `scripts/lib/tome-local.sh` or `docker/tome-local/` change (the host-side `scripts/tome` needs the user to run it) | — |
 | `silentorb-agents` | `scripts/run -C ../silentorb-agents agent env DRY_RUN=1 bash pack/pack.sh` | CI: `.github/workflows/ci.yml` (+ release on `v*`) |
 
 "CI" means: reason about the workflows and update them when their inputs drift. Agents don't trigger Actions or push tags.

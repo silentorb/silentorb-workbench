@@ -30,8 +30,9 @@ IMAGE="${AGENT_IMAGE:-localhost/silentorb-agent:local}"
 REPOS=(silentorb-workbench tome marloth-story translucence silentorb-web silentorb-agents
   imp-ts imp-spec tome-spec imp-rs imp-cypher imp-graph-view tome-neo4j tome-postgres
   tome-rust-server mir aura-engine aura-editor imp-lab)
-# tome editor/API, tome-rust-server, static sites; 1420: Imp Lab's Vite dev server.
-PORTS=(3847 5173 3848 8080 8787 1420)
+# tome-rust-server, static sites; 1420: Imp Lab's Vite dev server. Not 3847/5173: those
+# belong to the local Tome server (scripts/tome); agents' tome dev servers stay internal.
+PORTS=(3848 8080 8787 1420)
 WIN_OUT_MOUNT=/win-out
 
 # AURA_EDITOR_WIN_OUT from docker/.env: a host dir for Imp Lab Windows build output
@@ -91,7 +92,7 @@ create() {
     args+=(-p "127.0.0.1:${port}:${port}")
   done
   "${PODMAN[@]}" run "${args[@]}" "$IMAGE" >/dev/null
-  echo "Started ${NAME}. Editor/API: scripts/compose up -d tome, then http://127.0.0.1:5173" >&2
+  echo "Started ${NAME}. Local Tome server: scripts/tome" >&2
 }
 
 up() {
