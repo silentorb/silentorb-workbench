@@ -34,6 +34,11 @@ MIR="${MIR:-${DEV_ROOT}/mir}"
 AURA_ENGINE="${AURA_ENGINE:-${DEV_ROOT}/aura-engine}"
 AURA_EDITOR="${AURA_EDITOR:-${DEV_ROOT}/aura-editor}"
 IMP_LAB="${IMP_LAB:-${DEV_ROOT}/imp-lab}"
+# Marloth Rogue (Godot game) and its libraries.
+MARLOTH_ROGUE_GODOT="${MARLOTH_ROGUE_GODOT:-${DEV_ROOT}/marloth-rogue-godot}"
+MARGEN="${MARGEN:-${DEV_ROOT}/margen}"
+MARGEN_GODOT="${MARGEN_GODOT:-${DEV_ROOT}/margen-godot}"
+MYTHIC_RS="${MYTHIC_RS:-${DEV_ROOT}/mythic-rs}"
 # Base image of imp-lab and editor-windows (see docker/compose.yml, profile aura).
 ENGINE_IMAGE=localhost/aura-engine-dev:local
 

@@ -11,8 +11,9 @@
 # Inner containers default to userns=keep-id (docker/agent/containers.conf): their uid
 # 1000 (vscode) is you, so files they write to the repos stay yours.
 #
-# Profiles: tome starts by default; rust (tome-rust-server), aura (engine, imp-lab) and
-# windows (editor-windows) start when named (scripts/run <svc>, scripts/compose up -d <svc>).
+# Profiles: tome starts by default; rust (tome-rust-server), aura (engine, imp-lab),
+# windows (editor-windows), marloth-godot (marloth-godot, marloth-godot-windows) and margen
+# start when named (scripts/run <svc>, scripts/compose up -d <svc>).
 # imp-lab and editor-windows build FROM the aura engine image. The classic builder on the
 # Podman API has no additional_contexts, so scripts/compose, scripts/run and the Windows
 # build script build engine first (ensure_engine_image in scripts/lib/paths.sh).
@@ -49,6 +50,19 @@ x-aura-volumes: &aura-volumes
   # imp_mir (Mir sync fabric) lives in tome-rust-server; aura-engine path-deps it.
   - ${TOME_RUST_SERVER_REPO:-../../tome-rust-server}:/opt/tome-rust-server
   - ${MIR_REPO:-../../mir}:/opt/mir
+
+# Marloth Rogue (Godot): the game and its sibling libraries. The images (owned by the game
+# repo) run as root, so these services use the agent's plain rootless namespace
+# (userns_mode: host) instead of keep-id: there inner root is the agent's vscode, i.e. you,
+# so files they write to the repos stay yours. Repos are at /opt/<repo> as everywhere else.
+#
+# MARLOTH_WIN_OUT: Windows outputs (Godot export / project sync). scripts/container mounts the
+# host dir at the same path in the agent and sets it; fallback marloth-rogue-godot/.win-out.
+x-marloth-godot-env: &marloth-godot-env
+  MARLOTH_WIN_OUT: ${MARLOTH_WIN_OUT:-/opt/marloth-rogue-godot/.win-out}
+  MARGEN_ROOT: /opt/margen
+  MARGEN_GODOT_ROOT: /opt/margen-godot
+  MYTHIC_RS_ROOT: /opt/mythic-rs
 
 services:
   # Tome editor/API dev servers for agents (image owned by tome), running the live source.
@@ -165,6 +179,80 @@ services:
     working_dir: /opt/imp-lab
     command: sleep infinity
 
+  # Marloth Rogue: Godot 4.6 + Rust/CMake. Linux natives, functional playbooks, Windows
+  # export / project sync, and the editor over WSLg (Vulkan via Mesa Dozen on /dev/dxg),
+  # which scripts/container passes through to the agent.
+  marloth-godot:
+    profiles: ["marloth-godot"]
+    build:
+      context: ${MARLOTH_ROGUE_GODOT_REPO:-../../marloth-rogue-godot}/docker/marloth-godot
+    image: localhost/marloth-godot:local
+    userns_mode: host
+    volumes:
+      - ${MARLOTH_ROGUE_GODOT_REPO:-../../marloth-rogue-godot}:/opt/marloth-rogue-godot
+      # Godot requires .godot beside project.godot; the volume keeps that cache off the host tree.
+      - marloth-godot-cache:/opt/marloth-rogue-godot/.godot
+      - ${MARGEN_REPO:-../../margen}:/opt/margen
+      - ${MARGEN_GODOT_REPO:-../../margen-godot}:/opt/margen-godot
+      - ${MYTHIC_RS_REPO:-../../mythic-rs}:/opt/mythic-rs
+      - ${MARLOTH_WIN_OUT:-../../marloth-rogue-godot/.win-out}:${MARLOTH_WIN_OUT:-/opt/marloth-rogue-godot/.win-out}
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+      - /mnt/wslg:/mnt/wslg
+      - /usr/lib/wsl:/usr/lib/wsl:ro
+    devices:
+      - /dev/dxg
+    environment:
+      <<: *marloth-godot-env
+      GODOT_BIN: /opt/godot/Godot_v4.6-stable_linux.x86_64
+      DISPLAY: ${DISPLAY:-:0}
+      XDG_RUNTIME_DIR: /mnt/wslg/runtime-dir
+      WAYLAND_DISPLAY: wayland-0
+      PULSE_SERVER: unix:/mnt/wslg/PulseServer
+      LD_LIBRARY_PATH: /usr/lib/wsl/lib:/opt/mesa-dzn/lib
+      VK_DRIVER_FILES: /opt/mesa-dzn/share/vulkan/icd.d/dzn_icd.json
+      VK_ICD_FILENAMES: /opt/mesa-dzn/share/vulkan/icd.d/dzn_icd.json
+      GALLIUM_DRIVER: d3d12
+    working_dir: /opt/marloth-rogue-godot
+    command: sleep infinity
+
+  # Marloth Rogue Windows cross-compile (cargo-xwin / clang-cl / windows-msvc): margen +
+  # marloth DLLs only. Godot's Windows export runs on marloth-godot.
+  marloth-godot-windows:
+    profiles: ["marloth-godot"]
+    build:
+      context: ${MARLOTH_ROGUE_GODOT_REPO:-../../marloth-rogue-godot}/docker/marloth-godot-windows
+    image: localhost/marloth-godot-windows:local
+    userns_mode: host
+    volumes:
+      - ${MARLOTH_ROGUE_GODOT_REPO:-../../marloth-rogue-godot}:/opt/marloth-rogue-godot
+      # Godot requires .godot beside project.godot; the volume keeps that cache off the host tree.
+      - marloth-godot-cache:/opt/marloth-rogue-godot/.godot
+      - ${MARGEN_REPO:-../../margen}:/opt/margen
+      - ${MARGEN_GODOT_REPO:-../../margen-godot}:/opt/margen-godot
+      - ${MYTHIC_RS_REPO:-../../mythic-rs}:/opt/mythic-rs
+      # Keep cargo artifacts off the shared margen/target (glibc differs from marloth-godot).
+      - marloth-godot-windows-cargo-target:/var/cache/margen-cargo-target
+    environment:
+      <<: *marloth-godot-env
+      CARGO_TARGET_DIR: /var/cache/margen-cargo-target
+    working_dir: /opt/marloth-rogue-godot
+    command: sleep infinity
+
+  # Optional side-by-side margen work (image owned by margen).
+  margen:
+    profiles: ["margen"]
+    build:
+      context: ${MARGEN_REPO:-../../margen}/.devcontainer
+    image: localhost/margen-dev:local
+    userns_mode: host
+    volumes:
+      - ${MARGEN_REPO:-../../margen}:/opt/margen
+      - ${MYTHIC_RS_REPO:-../../mythic-rs}:/opt/mythic-rs
+    working_dir: /opt/margen
+    command: sleep infinity
+
 volumes:
   tome-rust-server-cargo-target:
   tome-rust-server-cargo-registry:
+  marloth-godot-cache:
+  marloth-godot-windows-cargo-target:

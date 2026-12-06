@@ -4,9 +4,25 @@
 #   scripts/agent --continue      most recent session
 #   scripts/agent --resume [id]   pick a session (or resume one)
 # Container lifecycle (up, build, recreate, stop, shell, ...) is scripts/container.
+#
+# Sessions skip Claude's permission checks (--dangerously-skip-permissions): the agent
+# container is the sandbox, so agents work without prompts or the auto-mode classifier.
+# SILENTORB_AGENT_PERMISSIONS=default (environment or docker/.env) restores Claude's own
+# permission handling.
 set -euo pipefail
 # shellcheck source=lib/paths.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
 
-in_agent_container && exec claude "$@"
-exec "${WORKBENCH_ROOT}/scripts/container" exec claude "$@"
+mode="${SILENTORB_AGENT_PERMISSIONS:-}"
+if [[ -z "$mode" && -f "${WORKBENCH_ROOT}/docker/.env" ]]; then
+  mode="$(grep -E '^SILENTORB_AGENT_PERMISSIONS=' "${WORKBENCH_ROOT}/docker/.env" | tail -n1 | cut -d= -f2- || true)"
+  mode="${mode%\"}"; mode="${mode#\"}"
+fi
+case "${mode:-bypass}" in
+  bypass) flags=(--dangerously-skip-permissions) ;;
+  default) flags=() ;;
+  *) echo "SILENTORB_AGENT_PERMISSIONS must be bypass or default (got: ${mode})" >&2; exit 2 ;;
+esac
+
+in_agent_container && exec claude "${flags[@]}" "$@"
+exec "${WORKBENCH_ROOT}/scripts/container" exec claude "${flags[@]}" "$@"

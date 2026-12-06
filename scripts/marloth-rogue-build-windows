@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Marloth Rogue Windows outputs. Works from the host or the agent container.
+#   scripts/marloth-rogue-build-windows [dist|project|all]
+#     dist (default): natives, then Godot export → $MARLOTH_WIN_OUT/dist (+ margen audit)
+#     project:        natives, then rsync sources → $MARLOTH_WIN_OUT/project
+#     all:            natives once, then project + dist (prefer for plan wrap-up)
+# Natives (margen + marloth DLLs into addons/*/bin/) build in marloth-godot-windows
+# (the game's scripts/build-windows-natives.sh); export and sync run in marloth-godot.
+# VERIFY_MARGEN_STRICT=1 makes a failed margen dist audit fail the build.
+set -euo pipefail
+# shellcheck source=lib/paths.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
+in_agent "$0" "$@"
+
+usage() { echo "usage: $(basename "$0") [dist|project|all]" >&2; exit 2; }
+mode="${1:-dist}"
+case "$mode" in
+  dist | project | all) ;;
+  -h | --help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  *) usage ;;
+esac
+[[ $# -le 1 ]] || usage
+
+run() { "${WORKBENCH_ROOT}/scripts/run" -C "${MARLOTH_ROGUE_GODOT}" "$@"; }
+
+echo "Building Windows natives in marloth-godot-windows ..."
+run marloth-godot-windows ./scripts/build-windows-natives.sh
+
+if [[ "$mode" == project || "$mode" == all ]]; then
+  run marloth-godot ./scripts/sync-windows-project.sh
+fi
+
+if [[ "$mode" == dist || "$mode" == all ]]; then
+  run marloth-godot ./scripts/export-windows.sh
+  echo
+  echo "Running margen Windows dist audit..."
+  if ! run marloth-godot ./scripts/verify-margen-windows.sh; then
+    if [[ "${VERIFY_MARGEN_STRICT:-0}" == 1 ]]; then
+      echo "verify-margen-windows.sh failed (VERIFY_MARGEN_STRICT=1)." >&2
+      exit 1
+    fi
+    echo "verify-margen-windows.sh reported FAIL (non-strict; dist still succeeded)." >&2
+  fi
+fi

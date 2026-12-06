@@ -165,6 +165,83 @@
         "panel": "dedicated",
         "showReuseMessage": false
       }
+    },
+    {
+      "label": "Marloth Rogue: functional tests",
+      "type": "shell",
+      "command": "scripts/marloth-rogue-functional-tests",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Marloth Rogue: Godot editor",
+      "type": "shell",
+      "command": "scripts/run marloth-godot bash -c '\"$GODOT_BIN\" --path /opt/marloth-rogue-godot --editor --rendering-driver vulkan --rendering-method forward_plus --single-window'",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": false
+      },
+      "problemMatcher": [],
+      "runOptions": {
+        "instanceLimit": 1
+      }
+    },
+    {
+      "label": "Marloth Rogue: build Windows dist",
+      "type": "shell",
+      "command": "scripts/marloth-rogue-build-windows dist",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Marloth Rogue: build Windows project",
+      "type": "shell",
+      "command": "scripts/marloth-rogue-build-windows project",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Marloth Rogue: build Windows all",
+      "type": "shell",
+      "command": "scripts/marloth-rogue-build-windows all",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": false
+      },
+      "problemMatcher": []
     }
   ]
 }

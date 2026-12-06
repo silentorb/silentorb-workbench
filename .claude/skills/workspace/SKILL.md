@@ -1,6 +1,6 @@
 ---
 name: workspace
-description: Load a workbench workspace (tome, imp, aura) into this session — its repos, runners, verify matrix and rules. Use when the user runs /workspace [name], or before editing a sibling repo whose workspace isn't loaded yet (routing table in the workbench AGENTS.md).
+description: Load a workbench workspace (tome, imp, aura, marloth-rogue) into this session — its repos, runners, verify matrix and rules. Use when the user runs /workspace [name], or before editing a sibling repo whose workspace isn't loaded yet (routing table in the workbench AGENTS.md).
 ---
 
 # Load a workspace

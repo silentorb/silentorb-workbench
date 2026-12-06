@@ -1,6 +1,6 @@
 # AGENTS Guide
 
-**silentorb-workbench** orchestrates development across all of the Silent Orb repos: Tome tooling and its corpora, Imp, and Aura. It owns `docker/` (the agent image and the inner Compose stack), `scripts/`, `workspaces/`, and these docs. Product guidance lives in each sibling repo's `AGENTS.md` / `docs/`, so prefer the nearest one.
+**silentorb-workbench** orchestrates development across all of the Silent Orb repos: Tome tooling and its corpora, Imp, Aura, and the Marloth Rogue game. It owns `docker/` (the agent image and the inner Compose stack), `scripts/`, `workspaces/`, and these docs. Product guidance lives in each sibling repo's `AGENTS.md` / `docs/`, so prefer the nearest one.
 
 This workbench is the superset of every workbench use case. Narrower setups are derived from it, not maintained beside it.
 
@@ -13,6 +13,7 @@ A **workspace** is a focus area: a subset of the repos plus the rules, runners a
 | [`tome`](workspaces/tome/AGENTS.md) | Tome packages and the corpora / sites built on them | tome, marloth-story, translucence, silentorb-web, tome-spec, tome-rust-server, tome-neo4j, tome-postgres, imp-ts, imp-cypher, imp-graph-view, silentorb-agents |
 | [`imp`](workspaces/imp/AGENTS.md) | The Imp DAG format: spec and implementations | imp-spec, imp-ts, imp-rs, imp-cypher, imp-graph-view |
 | [`aura`](workspaces/aura/AGENTS.md) | Aura procedural music: engine, editor, Imp Lab host | aura-engine, aura-editor, imp-lab, imp-rs, imp-spec, imp-ts, imp-graph-view, tome-rust-server, mir |
+| [`marloth-rogue`](workspaces/marloth-rogue/AGENTS.md) | Marloth Rogue: the Godot game and its generation / utility libraries | marloth-rogue-godot, margen, margen-godot, mythic-rs |
 
 **Routing:** before editing a repo, load the workspace that lists it (for a repo in several, the one matching the task) unless it is already loaded. Workbench-only work (`docker/`, `scripts/`, these docs) needs no workspace.
 
@@ -38,6 +39,9 @@ All are siblings of this workbench (`../<repo>` on the host, `/opt/<repo>` in th
 | `../aura-engine` | aura | Procedural music engine (Rust); the Aura pack's extension libraries and `lab-pack/` data |
 | `../aura-editor` | aura | Aura editor UI as Imp Lab extensions (TypeScript) and the pack configuration |
 | `../mir` | aura | Mir / Miro sync-spec docs (reference) |
+| `../marloth-rogue-godot` | marloth-rogue | Marloth Rogue, the Godot game (Rust sim + GDExtension); owns the `marloth-godot` / `marloth-godot-windows` images |
+| `../margen`, `../margen-godot` | marloth-rogue | World generation (Rust + C ABI) and its Godot GDExtension |
+| `../mythic-rs` | marloth-rogue | Mythic: engine-agnostic Rust game utilities |
 | `../silentorb-agents` | tome | Agent skill library: `.claude/skills` and `.agents/skills` link into it |
 
 ## Running things
@@ -56,14 +60,15 @@ The one exception is the **local Tome server** (`scripts/tome`, host-only), for 
 | `engine` (inner) | Rust + ALSA: aura-engine, imp-rs. Base image of `imp-lab` / `editor-windows` | `aura` |
 | `imp-lab` (inner) | Bun + WebKitGTK: Imp Lab (:1420), aura-editor, Aura pack assembly | `aura` |
 | `editor-windows` (inner) | On-demand MSVC cross-compile of Imp Lab | `windows` |
+| `marloth-godot`, `marloth-godot-windows` (inner) | Marloth Rogue: Godot + Rust (editor over WSLg/GPU), Windows cross-compile | `marloth-godot` |
 
-Naming a service (`scripts/run <svc>`, `scripts/compose up -d <svc>`) activates its profile. Ports 3848, 8080, 8787 and 1420 go from the inner services through the agent container to the host's `127.0.0.1`. Inner containers default to `userns=keep-id`, so their uid 1000 is you and files they write to the repos stay yours. Workspace docs list the runners for their repos.
+Naming a service (`scripts/run <svc>`, `scripts/compose up -d <svc>`) activates its profile. Ports 3848, 8080, 8787 and 1420 go from the inner services through the agent container to the host's `127.0.0.1`. Inner containers default to `userns=keep-id`, so their uid 1000 is you and files they write to the repos stay yours; the Marloth Godot services run as root with `userns_mode: host`, where root is you. WSLg and the GPU (`/dev/dxg`) pass from the host through the agent container to `marloth-godot`. Workspace docs list the runners for their repos.
 
 - **Agent Bash reads must not prompt.** Reads under `~/dev` are already allowed, so a read only prompts when the command's paths can't be checked statically. Never `cd`, never put shell variables in paths (`D=/x; cat $D/f`), and don't use `$(...)` or loops in read commands. Don't use anything that runs another command (`xargs`, `find -exec`, `sh -c`, `env`, `timeout`), since those can't be checked as reads. Pipes are fine when every stage is a plain filter (`grep`, `sort`, `uniq`, `wc`, `head`). Use literal absolute paths, one plain read command per call (or the Read tool).
 - `scripts/compose ps | logs <svc> | config -q`; `scripts/compose rebuild <svc>` after changing a service's Dockerfile (or `docker/install-runtime.sh` for tome).
-- Agent container: `scripts/container build` then `scripts/container recreate` after changing `docker/agent/`, and `recreate` after cloning a new sibling so it gets mounted (list: `REPOS` in `scripts/container`) or after changing `AURA_EDITOR_WIN_OUT`. Volumes (Claude login, inner images, node_modules) survive.
+- Agent container: `scripts/container build` then `scripts/container recreate` after changing `docker/agent/`, and `recreate` after cloning a new sibling so it gets mounted (list: `REPOS` in `scripts/container`) or after changing a host dir in `docker/.env` (`AURA_EDITOR_WIN_OUT`, `MARLOTH_WIN_OUT`, `UNREAL_MARLOTH_ROOT`). Volumes (Claude login, inner images, node_modules) survive.
 - Ask before running `down`, `scripts/container recreate`/`stop`, or recreating services: agent sessions (maybe this one) run in the agent container.
-- `docker/.env` (template `docker/.env.example`) holds local inner-stack overrides: sibling paths, Tome corpus env, `AURA_EDITOR_WIN_OUT`.
+- `docker/.env` (template `docker/.env.example`) holds local inner-stack overrides: sibling paths, Tome corpus env, Windows output dirs, the Unreal reference root.
 
 ## Working conventions
 
@@ -95,4 +100,4 @@ Each affected repo gets its own commit. Don't commit until the user asks. `scrip
 
 ## Claude sessions
 
-`scripts/agent [args...]` starts a Claude Code session in the agent container (starting the container if needed), passing every argument to `claude` (e.g. `--continue`, `--resume`), at `/opt/silentorb-workbench`. Its login, settings and memory live in the `silentorb-claude-home` volume (`CLAUDE_CONFIG_DIR=/home/vscode/.claude`), apart from the host's `~/.claude`. The host `~/.gitconfig` is mounted read-only. There are no push credentials, so push with `scripts/push` from the host.
+`scripts/agent [args...]` starts a Claude Code session in the agent container (starting the container if needed), passing every argument to `claude` (e.g. `--continue`, `--resume`), at `/opt/silentorb-workbench`. Sessions run with permission checks off (`--dangerously-skip-permissions`): the container is the sandbox, so agents act without prompts. `SILENTORB_AGENT_PERMISSIONS=default` (environment or `docker/.env`) restores Claude's own permission handling. Its login, settings and memory live in the `silentorb-claude-home` volume (`CLAUDE_CONFIG_DIR=/home/vscode/.claude`), apart from the host's `~/.claude`. The host `~/.gitconfig` is mounted read-only. There are no push credentials, so push with `scripts/push` from the host.

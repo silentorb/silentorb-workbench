@@ -13,7 +13,13 @@
     { "name": "tome-neo4j", "path": "../tome-neo4j" },
     { "name": "tome-postgres", "path": "../tome-postgres" },
     { "name": "tome-rust-server", "path": "../tome-rust-server" },
-    { "name": "mir", "path": "../mir" }
+    { "name": "mir", "path": "../mir" },
+    { "name": "marloth-rogue-godot", "path": "../marloth-rogue-godot" },
+    { "name": "margen", "path": "../margen" },
+    { "name": "margen-godot", "path": "../margen-godot" },
+    { "name": "mythic-rs", "path": "../mythic-rs" },
+    { "name": "unreal-marloth", "path": "/mnt/e/dev/games/marloth/Source" },
+    { "name": "unreal-marloth-plugins", "path": "/mnt/e/dev/games/marloth/Plugins" }
   ],
   "settings": { "files.eol": "\n" }
 }

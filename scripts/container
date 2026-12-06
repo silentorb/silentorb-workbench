@@ -14,7 +14,8 @@
 #                                            inner images, node_modules) are kept. Ends running sessions.
 #
 # Run `recreate` after cloning a new sibling repo so it gets mounted, and after changing
-# AURA_EDITOR_WIN_OUT in docker/.env (a host dir, mounted at /win-out).
+# these host dirs in docker/.env: AURA_EDITOR_WIN_OUT (mounted at /win-out), MARLOTH_WIN_OUT
+# (mounted at the same path) or UNREAL_MARLOTH_ROOT (Source/ and Plugins/, read-only).
 set -euo pipefail
 # shellcheck source=lib/paths.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
@@ -29,19 +30,25 @@ IMAGE="${AGENT_IMAGE:-localhost/silentorb-agent:local}"
 # Sibling repos mounted read-write at /opt/<repo> (missing ones are skipped).
 REPOS=(silentorb-workbench tome marloth-story translucence silentorb-web silentorb-agents
   imp-ts imp-spec tome-spec imp-rs imp-cypher imp-graph-view tome-neo4j tome-postgres
-  tome-rust-server mir aura-engine aura-editor imp-lab)
+  tome-rust-server mir aura-engine aura-editor imp-lab
+  marloth-rogue-godot margen margen-godot mythic-rs)
 # tome-rust-server, static sites; 1420: Imp Lab's Vite dev server. Not 3847/5173: those
 # belong to the local Tome server (scripts/tome); agents' tome dev servers stay internal.
 PORTS=(3848 8080 8787 1420)
 WIN_OUT_MOUNT=/win-out
+# Marloth Rogue (Godot) host dirs; docker/.env overrides them.
+DEFAULT_MARLOTH_WIN_OUT=/mnt/e/dev/games/marloth-godot
+DEFAULT_UNREAL_MARLOTH_ROOT=/mnt/e/dev/games/marloth
 
-# AURA_EDITOR_WIN_OUT from docker/.env: a host dir for Imp Lab Windows build output
-# (absolute, or relative to docker/). Prints nothing when unset.
-win_out_dir() {
-  local env_file="${WORKBENCH_ROOT}/docker/.env" value
-  [[ -f "$env_file" ]] || return 0
-  value="$(grep -E '^AURA_EDITOR_WIN_OUT=' "$env_file" | tail -n1 | cut -d= -f2- || true)"
-  value="${value%\"}"; value="${value#\"}"
+# A host dir from docker/.env (absolute, or relative to docker/), else $2. Prints nothing
+# when both are empty.
+env_dir() {
+  local env_file="${WORKBENCH_ROOT}/docker/.env" value=""
+  if [[ -f "$env_file" ]]; then
+    value="$(grep -E "^$1=" "$env_file" | tail -n1 | cut -d= -f2- || true)"
+    value="${value%\"}"; value="${value#\"}"
+  fi
+  [[ -n "$value" ]] || value="${2:-}"
   [[ -n "$value" ]] || return 0
   [[ "$value" == /* ]] || value="${WORKBENCH_ROOT}/docker/${value}"
   printf '%s\n' "$value"
@@ -78,13 +85,46 @@ create() {
     [[ -d "${DEV_ROOT}/${repo}" ]] && args+=(-v "${DEV_ROOT}/${repo}:${CONTAINER_ROOT}/${repo}")
   done
   local win_out
-  win_out="$(win_out_dir)"
+  win_out="$(env_dir AURA_EDITOR_WIN_OUT)"
   if [[ -n "$win_out" ]]; then
     if [[ -d "$win_out" ]]; then
       args+=(-v "${win_out}:${WIN_OUT_MOUNT}" -e "AURA_EDITOR_WIN_OUT_MOUNT=${WIN_OUT_MOUNT}")
     else
       echo "warning: AURA_EDITOR_WIN_OUT=${win_out} is not a directory; Windows builds go to .win-out/" >&2
     fi
+  fi
+
+  # Marloth Rogue (Godot) Windows outputs, mounted at the same path in the agent and the
+  # godot services (MARLOTH_WIN_OUT is the game scripts' contract). Missing: the game's
+  # own .win-out/.
+  local game_win_out
+  game_win_out="$(env_dir MARLOTH_WIN_OUT "$DEFAULT_MARLOTH_WIN_OUT")"
+  if [[ -d "$game_win_out" ]]; then
+    args+=(-v "${game_win_out}:${game_win_out}" -e "MARLOTH_WIN_OUT=${game_win_out}")
+  elif [[ -d "${DEV_ROOT}/marloth-rogue-godot" ]]; then
+    echo "warning: MARLOTH_WIN_OUT=${game_win_out} is not a directory; Marloth Rogue Windows outputs go to marloth-rogue-godot/.win-out/" >&2
+    mkdir -p "${DEV_ROOT}/marloth-rogue-godot/.win-out"
+    args+=(-e "MARLOTH_WIN_OUT=${CONTAINER_ROOT}/marloth-rogue-godot/.win-out")
+  fi
+
+  # Legacy Unreal Marloth code: reference for porting, read-only and agent-only (the inner
+  # services don't get it). Only Source/ and Plugins/, at their host paths, outside /opt so
+  # no session's working directories or project searches include them.
+  local unreal_root dir
+  unreal_root="$(env_dir UNREAL_MARLOTH_ROOT "$DEFAULT_UNREAL_MARLOTH_ROOT")"
+  for dir in Source Plugins; do
+    if [[ -d "${unreal_root}/${dir}" ]]; then
+      args+=(-v "${unreal_root}/${dir}:${unreal_root}/${dir}:ro")
+    else
+      echo "warning: ${unreal_root}/${dir} is not a directory; Unreal Marloth reference not mounted" >&2
+    fi
+  done
+
+  # WSLg (GUI, audio) and the D3D12 GPU bridge, passed on to the godot service (Godot
+  # editor, Vulkan via Mesa Dozen). Skipped outside WSL.
+  if [[ -e /dev/dxg ]]; then
+    args+=(--device /dev/dxg -v /tmp/.X11-unix:/tmp/.X11-unix:ro -v /mnt/wslg:/mnt/wslg
+      -v /usr/lib/wsl:/usr/lib/wsl:ro -e "DISPLAY=${DISPLAY:-:0}")
   fi
   [[ -f "${HOME}/.gitconfig" ]] && args+=(-v "${HOME}/.gitconfig:/home/vscode/.gitconfig:ro")
   local port

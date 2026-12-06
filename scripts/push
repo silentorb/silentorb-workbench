@@ -130,6 +130,11 @@ push_named "tome-postgres"
 push_named "silentorb-agents"
 push_named "translucence"
 push_named "mir"
+# Marloth Rogue: the Godot game; margen and marloth path-dep mythic-rs.
+push_named "marloth-rogue-godot"
+push_named "margen"
+push_named "margen-godot"
+push_named "mythic-rs"
 
 if [[ "$INCLUDE_WEB" -eq 1 ]]; then
   push_named "marloth-story"

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Marloth Rogue: Godot functional playbooks (the game's scripts/run_godot_functional_tests.sh)
+# in the marloth-godot service. Works from the host or the agent container; extra args go to
+# cargo test.
+#   scripts/marloth-rogue-functional-tests [cargo test args...]
+set -euo pipefail
+# shellcheck source=lib/paths.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
+in_agent "$0" "$@"
+exec "${WORKBENCH_ROOT}/scripts/run" -C "${MARLOTH_ROGUE_GODOT}" marloth-godot \
+  ./scripts/run_godot_functional_tests.sh "$@"
