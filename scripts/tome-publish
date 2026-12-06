@@ -28,9 +28,14 @@ smoke_test() {
     -w "${root}/tome" "$TOME_RUNTIME_IMAGE" bash -c '
       bun packages/tome-server/src/main.ts >/tmp/server.log 2>&1 &
       for _ in $(seq 1 180); do
-        if curl -fsS -m 5 http://127.0.0.1:3847/api/health 2>/dev/null | grep -q "\"ready\":true"; then
+        health="$(curl -fsS -m 5 http://127.0.0.1:3847/api/health 2>/dev/null || true)"
+        # Dormant: extensions failed to load. Waiting will not fix it, so fail now with why.
+        if [[ "$health" == *"\"dormant\""* ]]; then
+          echo "smoke: server is dormant: ${health}"; cat /tmp/server.log; exit 1
+        fi
+        if [[ "$health" == *"\"ready\":true"* ]]; then
           code="$(curl -s -m 30 -o /dev/null -w "%{http_code}" http://127.0.0.1:3847/api/extensions)"
-          if [[ "$code" == 200 ]] && ! grep -q "Failed to load extension" /tmp/server.log; then
+          if [[ "$code" == 200 ]]; then
             echo "smoke: ok"; exit 0
           fi
           echo "smoke: /api/extensions returned ${code}"; cat /tmp/server.log; exit 1
@@ -68,7 +73,8 @@ tome_ensure_runtime_image "$TOME" "$fingerprint"
 tome_sha="$(git -C "$TOME" rev-parse --short HEAD)"
 id="$(date -u +%Y%m%d-%H%M%S)-${tome_sha}"
 stage="${BUILDS}/${id}.partial"
-cleanup() { [[ -n "${stage:-}" && -d "$stage" ]] && rm -rf "$stage"; }
+# An if, not `[[ … ]] && rm`: the trap's status becomes the script's exit status.
+cleanup() { if [[ -n "${stage:-}" && -d "$stage" ]]; then rm -rf "$stage"; fi; }
 trap cleanup EXIT
 
 echo "tome-publish: staging ${id}" >&2

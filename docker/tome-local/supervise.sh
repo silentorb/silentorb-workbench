@@ -57,7 +57,14 @@ healthy() {
   local deadline=$((SECONDS + HEALTH_TIMEOUT_SECS))
   while ((SECONDS < deadline)); do
     kill -0 "$child" 2>/dev/null || return 1
-    if curl -fsS -m 5 "$API/api/health" 2>/dev/null | grep -q '"ready":true' \
+    local health
+    health="$(curl -fsS -m 5 "$API/api/health" 2>/dev/null || true)"
+    # Dormant: extensions failed to load; it won't become healthy by waiting.
+    if [[ "$health" == *'"dormant"'* ]]; then
+      log "build is dormant: ${health}"
+      return 1
+    fi
+    if [[ "$health" == *'"ready":true'* ]] \
       && [[ "$(curl -s -m 30 -o /dev/null -w '%{http_code}' "$API/api/extensions")" == 200 ]]; then
       return 0
     fi
@@ -77,7 +84,7 @@ switch_to() {
     write_running
     return 0
   fi
-  log "build $build did not become healthy (exited, or not ready within ${HEALTH_TIMEOUT_SECS}s)"
+  log "build $build did not become healthy (dormant, exited, or not ready within ${HEALTH_TIMEOUT_SECS}s)"
   failed="$build"
   stop_server
   if [[ -n "$last_good" && "$last_good" != "$build" ]] && start_server "$last_good" && healthy; then
