@@ -32,7 +32,7 @@ Every plan in this workspace has a **Testing** section: what is tested at which 
 | Repo | Full verify | Dependents |
 | --- | --- | --- |
 | `compuquest-godot` | To be defined with its image (likely `cargo test` in `native/` plus Godot playbooks, as in Marloth Rogue); until then, describe in the plan what was checked | — |
-| `mythic-rs` | `mythic-rs`: `cargo test` (its own image) | margen, marloth-rogue-godot, and compuquest-godot once it depends on it |
+| `mythic-rs` | `mythic-rs`: `cargo test` and `cargo clippy --all-targets` (its own image) | margen, marloth-rogue-godot, and compuquest-godot once it depends on it |
 | `marloth-rogue-godot` | When core moves out of it: as in the marloth-rogue workspace (`cargo test` in `native/`, the functional tests, the Windows build gate) | — |
 | `compuquest-kotlin` | — (read-only) | — |
 

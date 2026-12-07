@@ -11,7 +11,7 @@ The Marloth design corpus (`../marloth-story`) belongs to the tome workspace; lo
 | `../marloth-rogue-godot` | The game: Godot 4.6 project, Rust sim and GDExtension under `native/`, its two toolchain images (`docker/marloth-godot/`, `docker/marloth-godot-windows/`) and the scripts that run inside them |
 | `../margen` | Engine-agnostic world generation (Rust `margen_*` crates) plus the `margen-ffi` C ABI; owns the `margen` dev image (`.devcontainer/`) |
 | `../margen-godot` | GDExtension that turns margen datasets into Godot entities through the C ABI |
-| `../mythic-rs` | Mythic: engine-agnostic Rust game engine layer for 3D first-person ARPGs; margen and the game's `marloth_sim` path-depend on it. Most of the game's core gameplay is expected to move here, since CompuQuest shares it ([direction](../../../mythic-rs/docs/overview.md#direction)) |
+| `../mythic-rs` | Mythic: engine-agnostic Rust game engine layer for 3D first-person ARPGs; margen and the game's `marloth_ffi` path-depend on it. It holds the game's simulation (`mythic_sim`, formerly `marloth_sim`) and navigation (`mythic_nav`); more of the core gameplay is expected to follow, since CompuQuest shares it ([direction](../../../mythic-rs/docs/overview.md#direction)) |
 
 Cargo and CMake path dependencies are sibling-relative (`../mythic-rs`, `../margen`, `$MARGEN_GODOT_ROOT/godot-cpp`), and every container mounts the repos at `/opt/<repo>`, so they resolve the same everywhere. Lock-step: a mythic-rs API change reaches margen and the game; a margen C ABI change reaches margen-godot and the game.
 
@@ -37,7 +37,7 @@ scripts/run marloth-godot bash -c '"$GODOT_BIN" --path /opt/marloth-rogue-godot 
 scripts/compose rebuild marloth-godot           # after changing an image's Dockerfile
 ```
 
-- Run the game's native builds and `cargo test` in `marloth-godot`: `marloth_nav` needs `RECAST_ROOT`, which only the images provide. The playbooks build the Linux natives only when they're missing, so after native changes rebuild them first (the game's `native/AGENTS.md`).
+- Run the game's native builds and `cargo test` in `marloth-godot`: mythic-rs's `mythic_nav` needs `RECAST_ROOT`, which only the images provide. The sim's unit tests run in mythic-rs (`scripts/run -C ../mythic-rs mythic-rs cargo test`). The playbooks build the Linux natives only when they're missing, so after native changes rebuild them first (the game's `native/AGENTS.md`).
 - `MARLOTH_WIN_OUT` (`docker/.env`, default `/mnt/e/dev/games/marloth-godot`, i.e. `E:\dev\games\marloth-godot`) is a host dir mounted at the same path in the agent and `marloth-godot`; when it's missing, outputs go to the game's `.win-out/`. Sessions may read it. `scripts/container recreate` after changing it or `UNREAL_MARLOTH_ROOT`.
 - Godot's `.godot/` cache lives in the `marloth-godot-cache` volume, not on the host tree; the Windows cargo target dir is a volume too, apart from the Linux `target/`.
 - **Offline policy:** tool and SDK downloads happen only in the image builds. Scripts never `curl`/`wget` tools at runtime; they fail and ask for an image rebuild instead (the game's `.cursor/rules/offline-container-downloads.mdc`).
@@ -55,7 +55,7 @@ Every plan in this workspace has a **Testing** section: what is tested at which 
 | `marloth-rogue-godot` | `marloth-godot`: `cargo test` in `native/`, then `scripts/marloth-rogue-functional-tests` | — |
 | `margen` | `marloth-godot`: `cargo test` | margen-godot, marloth-rogue-godot |
 | `margen-godot` | `marloth-godot`: `./scripts/build.sh` | marloth-rogue-godot |
-| `mythic-rs` | `mythic-rs`: `cargo test` | margen, marloth-rogue-godot (each verified in `marloth-godot`) |
+| `mythic-rs` | `mythic-rs`: `cargo test` and `cargo clippy --all-targets` | margen, marloth-rogue-godot (each verified in `marloth-godot`; `mythic_sim` / `mythic_nav` changes run the game's full verify and Windows build gate) |
 
 None of the four repos has CI workflows.
 
