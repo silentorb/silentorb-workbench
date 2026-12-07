@@ -39,6 +39,9 @@ MARLOTH_ROGUE_GODOT="${MARLOTH_ROGUE_GODOT:-${DEV_ROOT}/marloth-rogue-godot}"
 MARGEN="${MARGEN:-${DEV_ROOT}/margen}"
 MARGEN_GODOT="${MARGEN_GODOT:-${DEV_ROOT}/margen-godot}"
 MYTHIC_RS="${MYTHIC_RS:-${DEV_ROOT}/mythic-rs}"
+# CompuQuest (Godot); the Kotlin original is mounted read-only.
+COMPUQUEST_GODOT="${COMPUQUEST_GODOT:-${DEV_ROOT}/compuquest-godot}"
+COMPUQUEST_KOTLIN="${COMPUQUEST_KOTLIN:-${DEV_ROOT}/compuquest-kotlin}"
 # Base image of imp-lab and editor-windows (see docker/compose.yml, profile aura).
 ENGINE_IMAGE=localhost/aura-engine-dev:local
 

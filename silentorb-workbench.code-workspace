@@ -18,6 +18,8 @@
     { "name": "margen", "path": "../margen" },
     { "name": "margen-godot", "path": "../margen-godot" },
     { "name": "mythic-rs", "path": "../mythic-rs" },
+    { "name": "compuquest-godot", "path": "../compuquest-godot" },
+    { "name": "compuquest-kotlin", "path": "../compuquest-kotlin" },
     { "name": "unreal-marloth", "path": "/mnt/e/dev/games/marloth/Source" },
     { "name": "unreal-marloth-plugins", "path": "/mnt/e/dev/games/marloth/Plugins" }
   ],

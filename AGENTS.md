@@ -1,6 +1,6 @@
 # AGENTS Guide
 
-**silentorb-workbench** orchestrates development across all of the Silent Orb repos: Tome tooling and its corpora, Imp, Aura, and the Marloth Rogue game. It owns `docker/` (the agent image and the inner Compose stack), `scripts/`, `workspaces/`, and these docs. Product guidance lives in each sibling repo's `AGENTS.md` / `docs/`, so prefer the nearest one.
+**silentorb-workbench** orchestrates development across all of the Silent Orb repos: Tome tooling and its corpora, Imp, Aura, the Marloth Rogue game, and CompuQuest. It owns `docker/` (the agent image and the inner Compose stack), `scripts/`, `workspaces/`, and these docs. Product guidance lives in each sibling repo's `AGENTS.md` / `docs/`, so prefer the nearest one.
 
 This workbench is the superset of every workbench use case. Narrower setups are derived from it, not maintained beside it.
 
@@ -14,6 +14,7 @@ A **workspace** is a focus area: a subset of the repos plus the rules, runners a
 | [`imp`](workspaces/imp/AGENTS.md) | The Imp DAG format: spec and implementations | imp-spec, imp-ts, imp-rs, imp-cypher, imp-graph-view |
 | [`aura`](workspaces/aura/AGENTS.md) | Aura procedural music: engine, editor, Imp Lab host | aura-engine, aura-editor, imp-lab, imp-rs, imp-spec, imp-ts, imp-graph-view, tome-rust-server, mir |
 | [`marloth-rogue`](workspaces/marloth-rogue/AGENTS.md) | Marloth Rogue: the Godot game and its generation / utility libraries | marloth-rogue-godot, margen, margen-godot, mythic-rs |
+| [`compuquest`](workspaces/compuquest/AGENTS.md) | CompuQuest: a Godot game ported from Marloth Rogue's code and the read-only Kotlin original's design | compuquest-godot, marloth-rogue-godot, compuquest-kotlin, mythic-rs |
 
 **Routing:** before editing a repo, load the workspace that lists it (for a repo in several, the one matching the task) unless it is already loaded. Workbench-only work (`docker/`, `scripts/`, these docs) needs no workspace.
 
@@ -39,14 +40,16 @@ All are siblings of this workbench (`../<repo>` on the host, `/opt/<repo>` in th
 | `../aura-engine` | aura | Procedural music engine (Rust); the Aura pack's extension libraries and `lab-pack/` data |
 | `../aura-editor` | aura | Aura editor UI as Imp Lab extensions (TypeScript) and the pack configuration |
 | `../mir` | aura | Mir / Miro sync-spec docs (reference) |
-| `../marloth-rogue-godot` | marloth-rogue | Marloth Rogue, the Godot game (Rust sim + GDExtension); owns the `marloth-godot` / `marloth-godot-windows` images |
+| `../marloth-rogue-godot` | marloth-rogue, compuquest | Marloth Rogue, the Godot game (Rust sim + GDExtension); owns the `marloth-godot` / `marloth-godot-windows` images |
 | `../margen`, `../margen-godot` | marloth-rogue | World generation (Rust + C ABI) and its Godot GDExtension |
-| `../mythic-rs` | marloth-rogue | Mythic: engine-agnostic Rust game utilities |
+| `../mythic-rs` | marloth-rogue, compuquest | Mythic: engine-agnostic Rust game utilities |
+| `../compuquest-godot` | compuquest | CompuQuest, the Godot game (ported from Marloth Rogue) |
+| `../compuquest-kotlin` | compuquest | CompuQuest, the Kotlin original. Mounted **read-only** (reference) |
 | `../silentorb-agents` | tome | Agent skill library: `.claude/skills` and `.agents/skills` link into it |
 
 ## Running things
 
-The WSL host runs the **agent container** (managed by `scripts/container`, rootless Podman, image `docker/agent/`). Claude Code, Bun and every workbench script run in it, with the siblings at `/opt/<repo>` (read-write) and the workbench at `/opt/silentorb-workbench`. Its own rootless Podman (Podman-in-Podman, no `--privileged`) runs everything else from `docker/compose.yml` via docker-compose v2 on its API socket. `docker` in the agent is podman (podman-docker), so sibling scripts that call `docker` / `docker compose` / `docker buildx build` run nested too. Every script works from the host as well (it re-execs into the agent container, starting it if needed).
+The WSL host runs the **agent container** (managed by `scripts/container`, rootless Podman, image `docker/agent/`). Claude Code, Bun and every workbench script run in it, with the siblings at `/opt/<repo>` (read-write, except the `REPOS_RO` references) and the workbench at `/opt/silentorb-workbench`. Its own rootless Podman (Podman-in-Podman, no `--privileged`) runs everything else from `docker/compose.yml` via docker-compose v2 on its API socket. `docker` in the agent is podman (podman-docker), so sibling scripts that call `docker` / `docker compose` / `docker buildx build` run nested too. Every script works from the host as well (it re-execs into the agent container, starting it if needed).
 
 The one exception is the **local Tome server** (`scripts/tome`, host-only), for the user's own hands-on use (such as writing). It's a second host container, `silentorb-tome`, beside the agent container rather than inside it, so agent work and agent container restarts don't touch it. It serves Marloth, Translucence and Silent Orb on the host's `127.0.0.1:5173` (API :3847) from a published build in `.tome-local/`, and it switches to each new build by itself. Agents publish builds with `scripts/tome-publish` (tome workspace: local Tome publish gate) and never run or stop that container.
 
@@ -66,7 +69,7 @@ Naming a service (`scripts/run <svc>`, `scripts/compose up -d <svc>`) activates 
 
 - **Agent Bash reads must not prompt.** Reads under `~/dev` are already allowed, so a read only prompts when the command's paths can't be checked statically. Never `cd`, never put shell variables in paths (`D=/x; cat $D/f`), and don't use `$(...)` or loops in read commands. Don't use anything that runs another command (`xargs`, `find -exec`, `sh -c`, `env`, `timeout`), since those can't be checked as reads. Pipes are fine when every stage is a plain filter (`grep`, `sort`, `uniq`, `wc`, `head`). Use literal absolute paths, one plain read command per call (or the Read tool).
 - `scripts/compose ps | logs <svc> | config -q`; `scripts/compose rebuild <svc>` after changing a service's Dockerfile (or `docker/install-runtime.sh` for tome).
-- Agent container: `scripts/container build` then `scripts/container recreate` after changing `docker/agent/`, and `recreate` after cloning a new sibling so it gets mounted (list: `REPOS` in `scripts/container`) or after changing a host dir in `docker/.env` (`AURA_EDITOR_WIN_OUT`, `MARLOTH_WIN_OUT`, `UNREAL_MARLOTH_ROOT`). Volumes (Claude login, inner images, node_modules) survive.
+- Agent container: `scripts/container build` then `scripts/container recreate` after changing `docker/agent/`, and `recreate` after cloning a new sibling so it gets mounted (lists: `REPOS`, read-write, and `REPOS_RO`, read-only, in `scripts/container`) or after changing a host dir in `docker/.env` (`AURA_EDITOR_WIN_OUT`, `MARLOTH_WIN_OUT`, `UNREAL_MARLOTH_ROOT`). Volumes (Claude login, inner images, node_modules) survive.
 - Ask before running `down`, `scripts/container recreate`/`stop`, or recreating services: agent sessions (maybe this one) run in the agent container. The agent settings' ask list enforces most of these.
 - `docker/.env` (template `docker/.env.example`) holds local inner-stack overrides: sibling paths, Tome corpus env, Windows output dirs, the Unreal reference root.
 

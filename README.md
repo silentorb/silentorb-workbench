@@ -18,6 +18,7 @@ parent/
   imp-spec/ tome-spec/ imp-cypher/ imp-graph-view/ tome-neo4j/ tome-postgres/ tome-rust-server/ imp-rs/ mir/   # optional
   aura-engine/ aura-editor/ imp-lab/   # optional — Aura
   marloth-rogue-godot/ margen/ margen-godot/ mythic-rs/   # optional — Marloth Rogue (Godot game)
+  compuquest-godot/ compuquest-kotlin/   # optional — CompuQuest (Kotlin original mounted read-only)
 ```
 
 Inner-stack overrides go in `docker/.env` (see `docker/.env.example`).
@@ -74,7 +75,7 @@ The VS Code tasks wrap the same scripts.
 
 ## Workspaces
 
-`workspaces/<name>/AGENTS.md` scopes agent guidance to a focus area: `tome`, `imp`, `aura`, `marloth-rogue` (they overlap). Sessions start at the workbench root; in Claude Code, `/workspace <name>` loads one (`/workspace` lists them, `/clear` before switching). Aura scripts: `scripts/assemble-aura-pack.sh`, `scripts/run-imp-lab-windows-build.sh`. Marloth Rogue scripts: `scripts/marloth-rogue-functional-tests`, `scripts/marloth-rogue-build-windows`.
+`workspaces/<name>/AGENTS.md` scopes agent guidance to a focus area: `tome`, `imp`, `aura`, `marloth-rogue`, `compuquest` (they overlap). Sessions start at the workbench root; in Claude Code, `/workspace <name>` loads one (`/workspace` lists them, `/clear` before switching). Aura scripts: `scripts/assemble-aura-pack.sh`, `scripts/run-imp-lab-windows-build.sh`. Marloth Rogue scripts: `scripts/marloth-rogue-functional-tests`, `scripts/marloth-rogue-build-windows`.
 
 **Multi-corpus (opt-in):** set `TOME_CORPORA` plus a dedicated session `TOME_DB_PATH` in `docker/.env`, then `scripts/compose up -d tome`. Examples are in `docker/.env.example`; full details are in `../tome/docs/features/multi-corpus.md`.
 

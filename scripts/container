@@ -13,7 +13,7 @@
 #   scripts/container recreate               remove + start the container; volumes (Claude login,
 #                                            inner images, node_modules) are kept. Ends running sessions.
 #
-# Run `recreate` after cloning a new sibling repo so it gets mounted, and after changing
+# Run `recreate` after cloning a new sibling repo so it gets mounted (REPOS, REPOS_RO), and after changing
 # these host dirs in docker/.env: AURA_EDITOR_WIN_OUT (mounted at /win-out), MARLOTH_WIN_OUT
 # (mounted at the same path) or UNREAL_MARLOTH_ROOT (Source/ and Plugins/, read-only).
 set -euo pipefail
@@ -31,7 +31,9 @@ IMAGE="${AGENT_IMAGE:-localhost/silentorb-agent:local}"
 REPOS=(silentorb-workbench tome marloth-story translucence silentorb-web silentorb-agents
   imp-ts imp-spec tome-spec imp-rs imp-cypher imp-graph-view tome-neo4j tome-postgres
   tome-rust-server mir aura-engine aura-editor imp-lab
-  marloth-rogue-godot margen margen-godot mythic-rs)
+  marloth-rogue-godot margen margen-godot mythic-rs compuquest-godot)
+# Sibling repos mounted read-only at /opt/<repo> (reference only; missing ones are skipped).
+REPOS_RO=(compuquest-kotlin)
 # tome-rust-server, static sites; 1420: Imp Lab's Vite dev server. Not 3847/5173: those
 # belong to the local Tome server (scripts/tome); agents' tome dev servers stay internal.
 PORTS=(3848 8080 8787 1420)
@@ -83,6 +85,9 @@ create() {
   local repo
   for repo in "${REPOS[@]}"; do
     [[ -d "${DEV_ROOT}/${repo}" ]] && args+=(-v "${DEV_ROOT}/${repo}:${CONTAINER_ROOT}/${repo}")
+  done
+  for repo in "${REPOS_RO[@]}"; do
+    [[ -d "${DEV_ROOT}/${repo}" ]] && args+=(-v "${DEV_ROOT}/${repo}:${CONTAINER_ROOT}/${repo}:ro")
   done
   local win_out
   win_out="$(env_dir AURA_EDITOR_WIN_OUT)"
