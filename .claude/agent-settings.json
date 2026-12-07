@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": ["Bash", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch"],
+    "ask": [
+      "Bash(scripts/container recreate*)",
+      "Bash(scripts/container stop*)",
+      "Bash(scripts/compose down*)",
+      "Bash(docker-compose * down*)",
+      "Bash(podman volume rm *)",
+      "Bash(podman system prune*)",
+      "Bash(podman rmi *)"
+    ]
+  }
+}

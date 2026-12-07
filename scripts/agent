@@ -5,10 +5,13 @@
 #   scripts/agent --resume [id]   pick a session (or resume one)
 # Container lifecycle (up, build, recreate, stop, shell, ...) is scripts/container.
 #
-# Sessions skip Claude's permission checks (--dangerously-skip-permissions): the agent
-# container is the sandbox, so agents work without prompts or the auto-mode classifier.
-# SILENTORB_AGENT_PERMISSIONS=default (environment or docker/.env) restores Claude's own
-# permission handling.
+# Permissions (SILENTORB_AGENT_PERMISSIONS, environment or docker/.env):
+#   standard (default)  load .claude/agent-settings.json: every tool allowed, with a short
+#                       ask list for actions that disrupt the container stack. Only these
+#                       sessions get it; host sessions at the workbench keep Claude's normal
+#                       behaviour.
+#   bypass              --dangerously-skip-permissions: no checks at all.
+#   default             Claude's own permission handling, nothing added.
 set -euo pipefail
 # shellcheck source=lib/paths.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
@@ -18,10 +21,12 @@ if [[ -z "$mode" && -f "${WORKBENCH_ROOT}/docker/.env" ]]; then
   mode="$(grep -E '^SILENTORB_AGENT_PERMISSIONS=' "${WORKBENCH_ROOT}/docker/.env" | tail -n1 | cut -d= -f2- || true)"
   mode="${mode%\"}"; mode="${mode#\"}"
 fi
-case "${mode:-bypass}" in
+case "${mode:-standard}" in
+  # Container path: claude always runs in the agent container.
+  standard) flags=(--settings "${CONTAINER_ROOT}/silentorb-workbench/.claude/agent-settings.json") ;;
   bypass) flags=(--dangerously-skip-permissions) ;;
   default) flags=() ;;
-  *) echo "SILENTORB_AGENT_PERMISSIONS must be bypass or default (got: ${mode})" >&2; exit 2 ;;
+  *) echo "SILENTORB_AGENT_PERMISSIONS must be standard, bypass or default (got: ${mode})" >&2; exit 2 ;;
 esac
 
 in_agent_container && exec claude "${flags[@]}" "$@"
