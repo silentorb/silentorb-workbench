@@ -11,7 +11,7 @@ CompuQuest is a satirical first-person, real-time RPG with simple graphics and a
 | `../compuquest-godot` | CompuQuest, the Godot game: where all new work goes. Mounted read-write |
 | `../marloth-rogue-godot` | **Code source.** Godot 4.6 project with a Rust sim and GDExtension under `native/`, its toolchain images, functional playbooks and conventions (its `AGENTS.md`, `docs/`). Port from it |
 | `../compuquest-kotlin` | **Design and content source.** The original: a Godot 3.4.2 project (`godot/`) with game code in Kotlin through godot-kotlin-jvm 0.3.3 (`compuquest/src/`), design docs in `docs/`, source assets in `resources/`. Mounted **read-only** |
-| `../mythic-rs` | **Shared core.** The ARPG engine layer both games build on. Editable here when CompuQuest work moves core gameplay into it |
+| `../mythic-rs` | **Shared core.** The ARPG engine layer both games build on; its feature contracts are in `docs/features/` (read those before porting a system). Editable here when CompuQuest work moves core gameplay into it |
 
 **Porting sources.** Read `marloth-rogue-godot` for code, structure, tooling and tests, and `compuquest-kotlin` for CompuQuest's design, behaviour, scenes and assets. Marloth Rogue changes only as part of moving its core into `mythic-rs` (below); any other change it needs is marloth-rogue workspace work. The Kotlin repo can't be changed at all (read-only mount) and its toolchain isn't in any image, so never try to build or run it. Its Godot 3 scenes and resources need upgrading, and its Kotlin code rewriting, on the way in.
 
