@@ -12,7 +12,7 @@
 # 1000 (vscode) is you, so files they write to the repos stay yours.
 #
 # Profiles: tome starts by default; rust (tome-rust-server), aura (engine, imp-lab),
-# windows (editor-windows), marloth-godot (marloth-godot, marloth-godot-windows) and margen
+# windows (editor-windows), marloth-godot (marloth-godot, marloth-godot-windows), mythic-rs and margen
 # start when named (scripts/run <svc>, scripts/compose up -d <svc>).
 # imp-lab and editor-windows build FROM the aura engine image. The classic builder on the
 # Podman API has no additional_contexts, so scripts/compose, scripts/run and the Windows
@@ -238,6 +238,23 @@ services:
     working_dir: /opt/marloth-rogue-godot
     command: sleep infinity
 
+  # mythic-rs on its own toolchain (image owned by mythic-rs), so verifying it doesn't
+  # depend on either game's image. Root inside is the agent's user (userns_mode: host).
+  mythic-rs:
+    profiles: ["mythic-rs"]
+    build:
+      context: ${MYTHIC_RS_REPO:-../../mythic-rs}/docker/mythic-rs
+    image: localhost/mythic-rs:local
+    userns_mode: host
+    volumes:
+      - ${MYTHIC_RS_REPO:-../../mythic-rs}:/opt/mythic-rs
+      - mythic-rs-cargo-registry:/usr/local/cargo/registry
+      - mythic-rs-cargo-target:/var/cache/mythic-rs-target
+    environment:
+      CARGO_TARGET_DIR: /var/cache/mythic-rs-target
+    working_dir: /opt/mythic-rs
+    command: sleep infinity
+
   # Optional side-by-side margen work (image owned by margen).
   margen:
     profiles: ["margen"]
@@ -256,3 +273,5 @@ volumes:
   tome-rust-server-cargo-registry:
   marloth-godot-cache:
   marloth-godot-windows-cargo-target:
+  mythic-rs-cargo-registry:
+  mythic-rs-cargo-target:

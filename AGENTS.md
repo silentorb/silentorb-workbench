@@ -42,7 +42,7 @@ All are siblings of this workbench (`../<repo>` on the host, `/opt/<repo>` in th
 | `../mir` | aura | Mir / Miro sync-spec docs (reference) |
 | `../marloth-rogue-godot` | marloth-rogue, compuquest | Marloth Rogue, the Godot game (Rust sim + GDExtension); owns the `marloth-godot` / `marloth-godot-windows` images |
 | `../margen`, `../margen-godot` | marloth-rogue | World generation (Rust + C ABI) and its Godot GDExtension |
-| `../mythic-rs` | marloth-rogue, compuquest | Mythic: engine-agnostic Rust game utilities |
+| `../mythic-rs` | marloth-rogue, compuquest | Mythic: engine-agnostic Rust game engine layer for 3D first-person ARPGs, growing to hold the core gameplay Marloth Rogue and CompuQuest share |
 | `../compuquest-godot` | compuquest | CompuQuest, the Godot game (ported from Marloth Rogue) |
 | `../compuquest-kotlin` | compuquest | CompuQuest, the Kotlin original. Mounted **read-only** (reference) |
 | `../silentorb-agents` | tome | Agent skill library: `.claude/skills` and `.agents/skills` link into it |
@@ -64,8 +64,9 @@ The one exception is the **local Tome server** (`scripts/tome`, host-only), for 
 | `imp-lab` (inner) | Bun + WebKitGTK: Imp Lab (:1420), aura-editor, Aura pack assembly | `aura` |
 | `editor-windows` (inner) | On-demand MSVC cross-compile of Imp Lab | `windows` |
 | `marloth-godot`, `marloth-godot-windows` (inner) | Marloth Rogue: Godot + Rust (editor over WSLg/GPU), Windows cross-compile | `marloth-godot` |
+| `mythic-rs` (inner) | Stable Rust for mythic-rs on its own (image owned by mythic-rs) | `mythic-rs` |
 
-Naming a service (`scripts/run <svc>`, `scripts/compose up -d <svc>`) activates its profile. Ports 3848, 8080, 8787 and 1420 go from the inner services through the agent container to the host's `127.0.0.1`. Inner containers default to `userns=keep-id`, so their uid 1000 is you and files they write to the repos stay yours; the Marloth Godot services run as root with `userns_mode: host`, where root is you. WSLg and the GPU (`/dev/dxg`) pass from the host through the agent container to `marloth-godot`. Workspace docs list the runners for their repos.
+Naming a service (`scripts/run <svc>`, `scripts/compose up -d <svc>`) activates its profile. Ports 3848, 8080, 8787 and 1420 go from the inner services through the agent container to the host's `127.0.0.1`. Inner containers default to `userns=keep-id`, so their uid 1000 is you and files they write to the repos stay yours; the Marloth Godot and mythic-rs services run as root with `userns_mode: host`, where root is you. WSLg and the GPU (`/dev/dxg`) pass from the host through the agent container to `marloth-godot`. Workspace docs list the runners for their repos.
 
 - **Agent Bash reads must not prompt.** Reads under `~/dev` are already allowed, so a read only prompts when the command's paths can't be checked statically. Never `cd`, never put shell variables in paths (`D=/x; cat $D/f`), and don't use `$(...)` or loops in read commands. Don't use anything that runs another command (`xargs`, `find -exec`, `sh -c`, `env`, `timeout`), since those can't be checked as reads. Pipes are fine when every stage is a plain filter (`grep`, `sort`, `uniq`, `wc`, `head`). Use literal absolute paths, one plain read command per call (or the Read tool).
 - `scripts/compose ps | logs <svc> | config -q`; `scripts/compose rebuild <svc>` after changing a service's Dockerfile (or `docker/install-runtime.sh` for tome).

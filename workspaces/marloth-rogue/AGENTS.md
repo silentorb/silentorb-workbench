@@ -11,7 +11,7 @@ The Marloth design corpus (`../marloth-story`) belongs to the tome workspace; lo
 | `../marloth-rogue-godot` | The game: Godot 4.6 project, Rust sim and GDExtension under `native/`, its two toolchain images (`docker/marloth-godot/`, `docker/marloth-godot-windows/`) and the scripts that run inside them |
 | `../margen` | Engine-agnostic world generation (Rust `margen_*` crates) plus the `margen-ffi` C ABI; owns the `margen` dev image (`.devcontainer/`) |
 | `../margen-godot` | GDExtension that turns margen datasets into Godot entities through the C ABI |
-| `../mythic-rs` | Mythic: engine-agnostic Rust game utilities; margen and the game's `marloth_sim` path-depend on it |
+| `../mythic-rs` | Mythic: engine-agnostic Rust game engine layer for 3D first-person ARPGs; margen and the game's `marloth_sim` path-depend on it. Most of the game's core gameplay is expected to move here, since CompuQuest shares it ([direction](../../../mythic-rs/docs/overview.md#direction)) |
 
 Cargo and CMake path dependencies are sibling-relative (`../mythic-rs`, `../margen`, `$MARGEN_GODOT_ROOT/godot-cpp`), and every container mounts the repos at `/opt/<repo>`, so they resolve the same everywhere. Lock-step: a mythic-rs API change reaches margen and the game; a margen C ABI change reaches margen-godot and the game.
 
@@ -19,12 +19,13 @@ Cargo and CMake path dependencies are sibling-relative (`../mythic-rs`, `../marg
 
 ## Running things
 
-The services are in the workbench compose file under profile `marloth-godot` (`margen` for the optional margen image); naming a service starts it. They run as root in the agent's plain rootless namespace (`userns_mode: host`, unlike the workbench's keep-id default), so root is you and files they write to the repos stay yours.
+The services are in the workbench compose file under profile `marloth-godot` (`mythic-rs` for mythic-rs's own image, `margen` for the optional margen image); naming a service starts it. They run as root in the agent's plain rootless namespace (`userns_mode: host`, unlike the workbench's keep-id default), so root is you and files they write to the repos stay yours.
 
 | Where | Owns | Example |
 | --- | --- | --- |
 | `marloth-godot` (inner) | Godot 4.6 at `$GODOT_BIN` + Windows export templates, Rust/CMake, Mesa Dozen (Vulkan over `/dev/dxg`), WSLg, recastnavigation at `$RECAST_ROOT`: Linux natives, `cargo test`, playbooks, Windows export, the editor | `scripts/run -C ../marloth-rogue-godot/native marloth-godot cargo test` |
 | `marloth-godot-windows` (inner) | cargo-xwin / clang-cl / Rust `windows-msvc`: margen + marloth Windows DLLs into `addons/*/bin/` | `scripts/marloth-rogue-build-windows` |
+| `mythic-rs` (inner) | mythic-rs's own image: stable Rust, clippy, rustfmt | `scripts/run -C ../mythic-rs mythic-rs cargo test` |
 | `margen` (inner, optional) | margen's own dev image | `scripts/run -C ../margen margen cargo test` |
 
 ```bash
@@ -54,7 +55,7 @@ Every plan in this workspace has a **Testing** section: what is tested at which 
 | `marloth-rogue-godot` | `marloth-godot`: `cargo test` in `native/`, then `scripts/marloth-rogue-functional-tests` | — |
 | `margen` | `marloth-godot`: `cargo test` | margen-godot, marloth-rogue-godot |
 | `margen-godot` | `marloth-godot`: `./scripts/build.sh` | marloth-rogue-godot |
-| `mythic-rs` | `marloth-godot`: `cargo test` | margen, marloth-rogue-godot |
+| `mythic-rs` | `mythic-rs`: `cargo test` | margen, marloth-rogue-godot (each verified in `marloth-godot`) |
 
 None of the four repos has CI workflows.
 

@@ -2,7 +2,7 @@
 
 Extends the workbench root [`AGENTS.md`](../../AGENTS.md) (container, `scripts/run`, Bash-read rules, lock-step, commits). Paths below are relative to the workbench root. Game guidance lives in each repo's own `AGENTS.md` and `docs/` once they exist; follow the nearest one when working in it.
 
-CompuQuest is a satirical first-person, real-time RPG with simple graphics and a small, dense, hand-built world (the Kotlin repo's `docs/compuquest-design.md`). Technically it is a game in the same mould as Marloth Rogue, and most of its code is ported from Marloth Rogue.
+CompuQuest is a satirical first-person, real-time RPG with simple graphics and a small, dense, hand-built world (the Kotlin repo's `docs/compuquest-design.md`). It has the same core gameplay as Marloth Rogue; the two games differ mainly in setting and content. That shared core is moving into `mythic-rs`, which is growing into a high-level engine layer for 3D first-person ARPGs ([direction](../../../mythic-rs/docs/overview.md#direction)).
 
 ## Repos
 
@@ -11,11 +11,11 @@ CompuQuest is a satirical first-person, real-time RPG with simple graphics and a
 | `../compuquest-godot` | CompuQuest, the Godot game: where all new work goes. Mounted read-write |
 | `../marloth-rogue-godot` | **Code source.** Godot 4.6 project with a Rust sim and GDExtension under `native/`, its toolchain images, functional playbooks and conventions (its `AGENTS.md`, `docs/`). Port from it |
 | `../compuquest-kotlin` | **Design and content source.** The original: a Godot 3.4.2 project (`godot/`) with game code in Kotlin through godot-kotlin-jvm 0.3.3 (`compuquest/src/`), design docs in `docs/`, source assets in `resources/`. Mounted **read-only** |
-| `../mythic-rs` | Engine-agnostic Rust game utilities that Marloth Rogue's sim path-depends on; CompuQuest may share it |
+| `../mythic-rs` | **Shared core.** The ARPG engine layer both games build on. Editable here when CompuQuest work moves core gameplay into it |
 
-**Porting sources are read, not changed.** In this workspace, read `marloth-rogue-godot` for code, structure, tooling and tests, and `compuquest-kotlin` for CompuQuest's design, behaviour, scenes and assets. Copy what a port needs into `compuquest-godot` and adapt it there. Don't edit Marloth Rogue as part of CompuQuest work; a change it needs is marloth-rogue workspace work (load that workspace too). The Kotlin repo can't be changed at all (read-only mount) and its toolchain isn't in any image, so never try to build or run it. Its Godot 3 scenes and resources need upgrading, and its Kotlin code rewriting, on the way in.
+**Porting sources.** Read `marloth-rogue-godot` for code, structure, tooling and tests, and `compuquest-kotlin` for CompuQuest's design, behaviour, scenes and assets. Marloth Rogue changes only as part of moving its core into `mythic-rs` (below); any other change it needs is marloth-rogue workspace work. The Kotlin repo can't be changed at all (read-only mount) and its toolchain isn't in any image, so never try to build or run it. Its Godot 3 scenes and resources need upgrading, and its Kotlin code rewriting, on the way in.
 
-**Shared code.** Where the same engine-agnostic code would otherwise be copied into both games, prefer moving it into `mythic-rs` and depending on it from both (propose it in the plan first). Once CompuQuest path-depends on mythic-rs, a mythic-rs API change reaches margen, Marloth Rogue and CompuQuest in the same change.
+**Move the core, don't copy it.** Core gameplay that CompuQuest needs from Marloth Rogue goes into `mythic-rs` as genre-level crates, and both games then depend on it; CompuQuest keeps only its setting, content and game-specific glue. Copy Marloth code straight into CompuQuest only for what is genuinely game-specific, or for engine-side glue whose shared home isn't decided yet. Moving code out of Marloth Rogue changes that game too, so such plans load the marloth-rogue workspace and verify it. A mythic-rs API change reaches margen, Marloth Rogue and (once it depends on it) CompuQuest in the same change.
 
 ## Running things
 
@@ -32,7 +32,8 @@ Every plan in this workspace has a **Testing** section: what is tested at which 
 | Repo | Full verify | Dependents |
 | --- | --- | --- |
 | `compuquest-godot` | To be defined with its image (likely `cargo test` in `native/` plus Godot playbooks, as in Marloth Rogue); until then, describe in the plan what was checked | — |
-| `mythic-rs` | As in the marloth-rogue workspace | margen, marloth-rogue-godot, and compuquest-godot once it depends on it |
-| `marloth-rogue-godot`, `compuquest-kotlin` | — (sources, not changed here) | — |
+| `mythic-rs` | `mythic-rs`: `cargo test` (its own image) | margen, marloth-rogue-godot, and compuquest-godot once it depends on it |
+| `marloth-rogue-godot` | When core moves out of it: as in the marloth-rogue workspace (`cargo test` in `native/`, the functional tests, the Windows build gate) | — |
+| `compuquest-kotlin` | — (read-only) | — |
 
 No CI workflows yet.
