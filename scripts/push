@@ -135,6 +135,7 @@ push_named "marloth-rogue-godot"
 push_named "margen"
 push_named "margen-godot"
 push_named "mythic-rs"
+push_named "mythic-godot"
 # CompuQuest: the Godot port (compuquest-kotlin is a read-only reference, never pushed).
 push_named "compuquest-godot"
 

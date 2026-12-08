@@ -39,6 +39,7 @@ MARLOTH_ROGUE_GODOT="${MARLOTH_ROGUE_GODOT:-${DEV_ROOT}/marloth-rogue-godot}"
 MARGEN="${MARGEN:-${DEV_ROOT}/margen}"
 MARGEN_GODOT="${MARGEN_GODOT:-${DEV_ROOT}/margen-godot}"
 MYTHIC_RS="${MYTHIC_RS:-${DEV_ROOT}/mythic-rs}"
+MYTHIC_GODOT="${MYTHIC_GODOT:-${DEV_ROOT}/mythic-godot}"
 # CompuQuest (Godot); the Kotlin original is mounted read-only.
 COMPUQUEST_GODOT="${COMPUQUEST_GODOT:-${DEV_ROOT}/compuquest-godot}"
 COMPUQUEST_KOTLIN="${COMPUQUEST_KOTLIN:-${DEV_ROOT}/compuquest-kotlin}"

@@ -31,7 +31,7 @@ IMAGE="${AGENT_IMAGE:-localhost/silentorb-agent:local}"
 REPOS=(silentorb-workbench tome marloth-story translucence silentorb-web silentorb-agents
   imp-ts imp-spec tome-spec imp-rs imp-cypher imp-graph-view tome-neo4j tome-postgres
   tome-rust-server mir aura-engine aura-editor imp-lab
-  marloth-rogue-godot margen margen-godot mythic-rs compuquest-godot)
+  marloth-rogue-godot margen margen-godot mythic-rs mythic-godot compuquest-godot)
 # Sibling repos mounted read-only at /opt/<repo> (reference only; missing ones are skipped).
 REPOS_RO=(compuquest-kotlin)
 # tome-rust-server, static sites; 1420: Imp Lab's Vite dev server. Not 3847/5173: those

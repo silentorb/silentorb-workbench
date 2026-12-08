@@ -17,7 +17,7 @@ parent/
   translucence/          # optional — Bible-article corpus
   imp-spec/ tome-spec/ imp-cypher/ imp-graph-view/ tome-neo4j/ tome-postgres/ tome-rust-server/ imp-rs/ mir/   # optional
   aura-engine/ aura-editor/ imp-lab/   # optional — Aura
-  marloth-rogue-godot/ margen/ margen-godot/ mythic-rs/   # optional — Marloth Rogue (Godot game)
+  marloth-rogue-godot/ margen/ margen-godot/ mythic-rs/ mythic-godot/   # optional — Marloth Rogue (Godot game)
   compuquest-godot/ compuquest-kotlin/   # optional — CompuQuest (Kotlin original mounted read-only)
 ```
 

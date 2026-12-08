@@ -13,8 +13,8 @@ A **workspace** is a focus area: a subset of the repos plus the rules, runners a
 | [`tome`](workspaces/tome/AGENTS.md) | Tome packages and the corpora / sites built on them | tome, marloth-story, translucence, silentorb-web, tome-spec, tome-rust-server, tome-neo4j, tome-postgres, imp-ts, imp-cypher, imp-graph-view, silentorb-agents |
 | [`imp`](workspaces/imp/AGENTS.md) | The Imp DAG format: spec and implementations | imp-spec, imp-ts, imp-rs, imp-cypher, imp-graph-view |
 | [`aura`](workspaces/aura/AGENTS.md) | Aura procedural music: engine, editor, Imp Lab host | aura-engine, aura-editor, imp-lab, imp-rs, imp-spec, imp-ts, imp-graph-view, tome-rust-server, mir |
-| [`marloth-rogue`](workspaces/marloth-rogue/AGENTS.md) | Marloth Rogue: the Godot game and its generation / utility libraries | marloth-rogue-godot, margen, margen-godot, mythic-rs |
-| [`compuquest`](workspaces/compuquest/AGENTS.md) | CompuQuest: a Godot game ported from Marloth Rogue's code and the read-only Kotlin original's design | compuquest-godot, marloth-rogue-godot, compuquest-kotlin, mythic-rs |
+| [`marloth-rogue`](workspaces/marloth-rogue/AGENTS.md) | Marloth Rogue: the Godot game and its generation / utility libraries | marloth-rogue-godot, margen, margen-godot, mythic-rs, mythic-godot |
+| [`compuquest`](workspaces/compuquest/AGENTS.md) | CompuQuest: a Godot game ported from Marloth Rogue's code and the read-only Kotlin original's design | compuquest-godot, marloth-rogue-godot, compuquest-kotlin, mythic-rs, mythic-godot |
 
 **Routing:** before editing a repo, load the workspace that lists it (for a repo in several, the one matching the task) unless it is already loaded. Workbench-only work (`docker/`, `scripts/`, these docs) needs no workspace.
 
@@ -43,6 +43,7 @@ All are siblings of this workbench (`../<repo>` on the host, `/opt/<repo>` in th
 | `../marloth-rogue-godot` | marloth-rogue, compuquest | Marloth Rogue, the Godot game (Rust sim + GDExtension); owns the `marloth-godot` / `marloth-godot-windows` images |
 | `../margen`, `../margen-godot` | marloth-rogue | World generation (Rust + C ABI) and its Godot GDExtension |
 | `../mythic-rs` | marloth-rogue, compuquest | Mythic: engine-agnostic Rust game engine layer for 3D first-person ARPGs, growing to hold the core gameplay Marloth Rogue and CompuQuest share |
+| `../mythic-godot` | marloth-rogue, compuquest | Mythic's Godot side, beside the engine-agnostic mythic-rs. Not yet mounted in any inner service |
 | `../compuquest-godot` | compuquest | CompuQuest, the Godot game (ported from Marloth Rogue) |
 | `../compuquest-kotlin` | compuquest | CompuQuest, the Kotlin original. Mounted **read-only** (reference) |
 | `../silentorb-agents` | tome | Agent skill library: `.claude/skills` and `.agents/skills` link into it |
