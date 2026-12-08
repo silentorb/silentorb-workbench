@@ -63,6 +63,7 @@ x-marloth-godot-env: &marloth-godot-env
   MARGEN_ROOT: /opt/margen
   MARGEN_GODOT_ROOT: /opt/margen-godot
   MYTHIC_RS_ROOT: /opt/mythic-rs
+  MYTHIC_GODOT_ROOT: /opt/mythic-godot
 
 services:
   # Tome editor/API dev servers for agents (image owned by tome), running the live source.
@@ -195,6 +196,7 @@ services:
       - ${MARGEN_REPO:-../../margen}:/opt/margen
       - ${MARGEN_GODOT_REPO:-../../margen-godot}:/opt/margen-godot
       - ${MYTHIC_RS_REPO:-../../mythic-rs}:/opt/mythic-rs
+      - ${MYTHIC_GODOT_REPO:-../../mythic-godot}:/opt/mythic-godot
       - ${MARLOTH_WIN_OUT:-../../marloth-rogue-godot/.win-out}:${MARLOTH_WIN_OUT:-/opt/marloth-rogue-godot/.win-out}
       - /tmp/.X11-unix:/tmp/.X11-unix:ro
       - /mnt/wslg:/mnt/wslg
@@ -230,6 +232,7 @@ services:
       - ${MARGEN_REPO:-../../margen}:/opt/margen
       - ${MARGEN_GODOT_REPO:-../../margen-godot}:/opt/margen-godot
       - ${MYTHIC_RS_REPO:-../../mythic-rs}:/opt/mythic-rs
+      - ${MYTHIC_GODOT_REPO:-../../mythic-godot}:/opt/mythic-godot
       # Keep cargo artifacts off the shared margen/target (glibc differs from marloth-godot).
       - marloth-godot-windows-cargo-target:/var/cache/margen-cargo-target
     environment:

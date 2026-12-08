@@ -11,10 +11,12 @@ The Marloth design corpus (`../marloth-story`) belongs to the tome workspace; lo
 | `../marloth-rogue-godot` | The game: Godot 4.6 project, Rust sim and GDExtension under `native/`, its two toolchain images (`docker/marloth-godot/`, `docker/marloth-godot-windows/`) and the scripts that run inside them |
 | `../margen` | Engine-agnostic world generation (Rust `margen_*` crates) plus the `margen-ffi` C ABI; owns the `margen` dev image (`.devcontainer/`) |
 | `../margen-godot` | GDExtension that turns margen datasets into Godot entities through the C ABI |
-| `../mythic-rs` | Mythic: engine-agnostic Rust game engine layer for 3D first-person ARPGs; margen and the game's `marloth_ffi` path-depend on it. It holds the game's simulation (formerly `marloth_sim`, now `mythic_sim` over the gameplay crates `mythic_world`, `mythic_characters`, `mythic_combat`, `mythic_ai`, …) and navigation (`mythic_nav`); more of the core gameplay is expected to follow, since CompuQuest shares it ([direction](../../../mythic-rs/docs/overview.md#direction)) |
-| `../mythic-godot` | Mythic's Godot side, beside the engine-agnostic mythic-rs; follow its own `AGENTS.md` / `docs/`. Mounted read-write in the agent container only (no inner service mounts it yet) |
+| `../mythic-rs` | Mythic: engine-agnostic Rust game engine layer for 3D first-person ARPGs; margen path-depends on it, and the game's extension build compiles its C ABI, `mythic_ffi` (`include/mythic.h`). It holds the game's simulation (formerly `marloth_sim`, now `mythic_sim` over the gameplay crates `mythic_world`, `mythic_characters`, `mythic_combat`, `mythic_ai`, …) and navigation (`mythic_nav`); more of the core gameplay is expected to follow, since CompuQuest shares it ([direction](../../../mythic-rs/docs/overview.md#direction)) |
+| `../mythic-godot` | Mythic's Godot side: a C++ static library of systems (session and step exchange, bodies, physics services, input, navigation, splitscreen, HUD, view model, presentation) that the game's extension compiles in and `MarlothGlobal` composes, plus the playbook automation host (`mythic_automation`, a Cargo path dependency); follow its own `AGENTS.md` / `docs/` |
 
-Cargo and CMake path dependencies are sibling-relative (`../mythic-rs`, `../margen`, `$MARGEN_GODOT_ROOT/godot-cpp`), and every container mounts the repos at `/opt/<repo>`, so they resolve the same everywhere. Lock-step: a mythic-rs API change reaches margen and the game; a margen C ABI change reaches margen-godot and the game.
+Cargo and CMake path dependencies are sibling-relative (`../mythic-rs`, `../mythic-godot`, `../margen`, `$MARGEN_GODOT_ROOT/godot-cpp`), and every container mounts the repos at `/opt/<repo>`, so they resolve the same everywhere. Lock-step: a mythic-rs API change reaches margen and the game; a `mythic_ffi` (`mythic.h`) change reaches mythic-godot and the game; a mythic-godot change reaches the game; a margen C ABI change reaches margen-godot and the game.
+
+**Compose, don't extend.** For all code in this workspace: mythic-rs and mythic-godot are libraries of harmonious systems, not frameworks. Push integration to the surface (the game composes the systems and states its own frame and event meanings); avoid heavy abstractions that must be extended to drive core logic and flows; use interfaces sparingly, mainly for heterogeneous lists and fringe cases; prefer composition to overriding. See mythic-godot [docs/design.md](../../../mythic-godot/docs/design.md).
 
 **Unreal reference (opt-in only).** The legacy Unreal project's `Source/` and `Plugins/` are mounted read-only in the agent container (not the inner services) at their host paths, by default `/mnt/e/dev/games/marloth/Source` and `/mnt/e/dev/games/marloth/Plugins` (`UNREAL_MARLOTH_ROOT` in `docker/.env`). Read them **only when the user's task is porting from Unreal**; never browse, search or cite them otherwise.
 
@@ -56,7 +58,8 @@ Every plan in this workspace has a **Testing** section: what is tested at which 
 | `marloth-rogue-godot` | `marloth-godot`: `cargo test` in `native/`, then `scripts/marloth-rogue-functional-tests` | — |
 | `margen` | `marloth-godot`: `cargo test` | margen-godot, marloth-rogue-godot |
 | `margen-godot` | `marloth-godot`: `./scripts/build.sh` | marloth-rogue-godot |
-| `mythic-rs` | `mythic-rs`: `cargo test` and `cargo clippy --all-targets` | margen, marloth-rogue-godot (each verified in `marloth-godot`; changes to the gameplay crates (everything `marloth_ffi` depends on) or `mythic_nav` run the game's full verify and Windows build gate) |
+| `mythic-rs` | `mythic-rs`: `cargo test` and `cargo clippy --all-targets` | margen, mythic-godot, marloth-rogue-godot (each verified in `marloth-godot`; changes to the gameplay crates, `mythic_nav` or `mythic_ffi` run the game's full verify and Windows build gate) |
+| `mythic-godot` | `marloth-godot`: `cargo test` and `cargo clippy --all-targets` (its C++ builds only inside a game's extension) | marloth-rogue-godot (full verify, after a native rebuild, and the Windows build gate) |
 
 None of these repos has CI workflows.
 

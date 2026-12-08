@@ -42,8 +42,8 @@ All are siblings of this workbench (`../<repo>` on the host, `/opt/<repo>` in th
 | `../mir` | aura | Mir / Miro sync-spec docs (reference) |
 | `../marloth-rogue-godot` | marloth-rogue, compuquest | Marloth Rogue, the Godot game (Rust sim + GDExtension); owns the `marloth-godot` / `marloth-godot-windows` images |
 | `../margen`, `../margen-godot` | marloth-rogue | World generation (Rust + C ABI) and its Godot GDExtension |
-| `../mythic-rs` | marloth-rogue, compuquest | Mythic: engine-agnostic Rust game engine layer for 3D first-person ARPGs, growing to hold the core gameplay Marloth Rogue and CompuQuest share |
-| `../mythic-godot` | marloth-rogue, compuquest | Mythic's Godot side, beside the engine-agnostic mythic-rs. Not yet mounted in any inner service |
+| `../mythic-rs` | marloth-rogue, compuquest | Mythic: engine-agnostic Rust game engine layer for 3D first-person ARPGs, growing to hold the core gameplay Marloth Rogue and CompuQuest share; `mythic_ffi` is its engine-neutral C ABI |
+| `../mythic-godot` | marloth-rogue, compuquest | Mythic's Godot side: a C++ library of systems games compile into their GDExtension and compose, plus the playbook automation host |
 | `../compuquest-godot` | compuquest | CompuQuest, the Godot game (ported from Marloth Rogue) |
 | `../compuquest-kotlin` | compuquest | CompuQuest, the Kotlin original. Mounted **read-only** (reference) |
 | `../silentorb-agents` | tome | Agent skill library: `.claude/skills` and `.agents/skills` link into it |
